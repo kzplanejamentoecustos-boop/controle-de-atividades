@@ -1126,7 +1126,7 @@ img { max-width: 100%; display: block; }
 }
 .ctc-dropdown__panel--right { left: auto; right: 0; }
 /* v6.36.0: Conferencia e Testar relatorios */
-.ctc-conf__cartoes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.ctc-conf__cartoes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 @media (max-width: 760px) { .ctc-conf__cartoes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .ctc-conf__cartao { text-align: left; background: #fff; border: 1px solid var(--ctc-color-border); border-left: 5px solid #ca8a04; border-radius: 10px; padding: 10px 12px; cursor: pointer; font: inherit; }
 .ctc-conf__cartao small { display: block; color: var(--ctc-color-text-muted, #64748b); font-size: 12px; } .ctc-conf__cartao b { display: block; font-size: 24px; margin-top: 2px; }
@@ -8028,7 +8028,7 @@ return { iniciarFirebase, observarLogin, sair, entrar, usuarioAtual, carregarPer
 /* ===== app.js ===== */
 /* =============================================================================
    Controle de Execução em Campo — Laje Estaqueada OTF3 (TECON Salvador) — app.js
-   Versao: 6.40.0
+   Versao: 6.41.0
    Construido sobre o CTC App Base 1.6.0 (CTC App Standard).
 
    6.1.0: tela de entrada, boas-vindas e carregamento no modelo do Controle de Custos
@@ -8277,6 +8277,10 @@ return { iniciarFirebase, observarLogin, sair, entrar, usuarioAtual, carregarPer
           Ao concluir cada etapa o app pede a quantidade real (Ø410 m, Ø350 m, pressao e volume, cota de arrasamento,
           resultado do ensaio). Registros antigos convertidos (perfuracao+camisa -> etapa 1 com o Ø410; Ø350 -> etapa 2).
           Desenho e relatorios (blocos, avanco, medicao) com as quantidades reais.
+   6.41.0: Estaca raiz: o comprimento da camisa Ø410 (etapa 1) e o volume de concreto (concretagem, tambem na
+          metalica) podem ficar em branco ao concluir a etapa e ser informados depois, sem autorizacao do
+          Controlador e sem e-mail. O quadro da estaca mostra "Falta informar" com o botao para preencher, e a aba
+          Conferencia ganha o cartao "Etapa concluida sem a medida". Relatorios mostram "—" enquanto falta.
 
    6.0.0: reconstrucao para uso em TABLET no campo, a partir dos projetos das pastas
           "01. CENTRAL DE CONCRETO" e "07. PROJETO EXECUTIVO".
@@ -8517,7 +8521,8 @@ const E = (chave, texto, extra = {}) => ({ chave, texto, ...extra });
 const CAMPO_VOLUME = { chave: 'volume', rotulo: 'Volume lançado (m³)', minimo: 0, maximo: 800 };
 const CAMPO_HORA = { chave: 'hora', rotulo: 'Horário de início (HH:MM)', hora: true, obrigatorio: true };
 /** Estacas: volume real lancado (sem limite superior: vale o que foi para a estaca). */
-const CAMPO_VOLUME_REAL = { chave: 'volume', rotulo: 'Volume real de concreto (m³)', minimo: 0 };
+// v6.41.0: depois = pode concluir a etapa sem o valor (informado depois no quadro, sem autorizacao nem e-mail)
+const CAMPO_VOLUME_REAL = { chave: 'volume', rotulo: 'Volume real de concreto (m³)', minimo: 0, depois: true };
 /** Ensaio PIT (integridade): resultado e numero do relatorio. */
 const CAMPOS_PIT = [
   { chave: 'resultado', rotulo: 'Resultado do ensaio', opcoes: ['Sem anomalia', 'Com anomalia (ver relatório)'] },
@@ -8555,7 +8560,7 @@ const TIPOS = {
     etapas: [
       E('perfuracao', 'Perfuração e cravação da camisa Ø410', {
         campos: [
-          { chave: 'l410', rotulo: 'Comprimento real perfurado / camisa Ø410 (m)', projeto: 'l410', minimo: 0, obrigatorio: true },
+          { chave: 'l410', rotulo: 'Comprimento real perfurado / camisa Ø410 (m)', projeto: 'l410', minimo: 0, depois: true },   // v6.41.0: pode ficar para depois
           { chave: 'motivo', rotulo: 'Motivo da mudança (se diferente do projeto)', texto: true },
         ],
       }),
@@ -8567,7 +8572,7 @@ const TIPOS = {
       }),
       E('armadura', 'Inserção da armadura'),
       // nota 22 do DWG-00008: pressao de injecao minima de 150 mca
-      E('concretagem', 'Concretagem do pino e da camisa', { campos: [{ chave: 'pressao', rotulo: 'Pressão de injeção (mca) — mínimo 150', minimo: 0, obrigatorio: true }, { ...CAMPO_VOLUME_REAL, obrigatorio: true }] }),
+      E('concretagem', 'Concretagem do pino e da camisa', { campos: [{ chave: 'pressao', rotulo: 'Pressão de injeção (mca) — mínimo 150', minimo: 0, obrigatorio: true }, CAMPO_VOLUME_REAL] }),   // v6.41.0: volume pode ficar para depois
       E('arrasamento', 'Arrasamento da estaca', {   // v6.22.0: obrigatorio; conclui a estaca raiz
         conclui: true,
         campos: [{ chave: 'cota', rotulo: 'Cota real de arrasamento (EL. m)', projeto: 'arrasamento', obrigatorio: true }],
@@ -13793,6 +13798,16 @@ function divergenciaProjeto(e, etapa, valores) {
   return null;
 }
 
+/** v6.41.0: etapas concluidas com medida ainda em branco (campos "depois"): [{ et, campos }]. */
+function medidasPendentes(e) {
+  return etapasDe(e).map((et) => {
+    const r = e.reg[et.chave];
+    if (!r?.data) return null;
+    const campos = (et.campos || []).filter((c) => c.depois && !temValor(r.valores?.[c.chave]));
+    return campos.length ? { et, campos } : null;
+  }).filter(Boolean);
+}
+
 /** Totais de uma lista de elementos. */
 function totaisDe(lista) {
   const t = { total: lista.length, concluidos: 0, execucao: 0, pendencias: 0, naoIniciados: 0, liberados: 0, bloqueados: 0, volumeProjeto: 0, volumeConcluido: 0, volumeLancado: 0 };
@@ -16098,7 +16113,8 @@ function campoDeEtapa(c, extra = {}) {
   const regras = {};
   if (c.minimo != null) regras.minimo = c.minimo;
   if (c.maximo != null) regras.maximo = c.maximo;
-  return { nome: c.chave, rotulo: c.rotulo, tipo: 'numero', regras, ...extra };
+  const dica = c.depois ? 'Se ainda não tiver, deixe em branco e preencha depois.' : undefined;   // v6.41.0
+  return { nome: c.chave, rotulo: c.rotulo, tipo: 'numero', regras, ...(dica ? { dica } : {}), ...extra };
 }
 
 function abrirRegistroEtapa(e, etapa, { aoSalvar, data: dataEscolhida } = {}) {
@@ -16180,7 +16196,7 @@ function abrirRegistroEtapa(e, etapa, { aoSalvar, data: dataEscolhida } = {}) {
   // v6.40.0: referencia de projeto ao lado do campo da quantidade real
   const refProjeto = campos.filter((c) => c.projeto && temValor(e.info[c.projeto]))
     .map((c) => `${c.rotulo.replace(/^(Comprimento real|Cota real de)\s*/i, '').replace(/\s*\((m|EL\. m)\)$/, '')}: ${c.chave === 'cota' ? cotaTexto(e.info[c.projeto]) : `${formatarNumero(e.info[c.projeto], 2)} m`}`);
-  if (refProjeto.length) avisos.push(criarAlerta({ tipo: 'info', mensagem: `Projeto — ${refProjeto.join(' · ')}. Informe o valor REAL executado ao concluir a etapa.` }));
+  if (refProjeto.length) avisos.push(criarAlerta({ tipo: 'info', mensagem: `Projeto — ${refProjeto.join(' · ')}. Informe o valor REAL executado ao concluir a etapa${campos.some((c) => c.depois) ? ' (se ainda não tiver, pode deixar em branco e informar depois)' : ''}.` }));
   if (e.tipo === 'prov-pilar' && etapa.chave === 'fixacao') avisos.push(criarAlerta({ tipo: 'info', mensagem: `Concreto fck 40 com altura mínima de ${PILAR_FIXACAO_MIN} cm; manilha Ø1 m × 1 m ou forma quadrada (notas 8 a 10 do DWG-00236).` }));
   if (etapa.chave === 'resistencia1') avisos.push(criarAlerta({ tipo: 'info', mensagem: `As vigas U só podem ser posicionadas sobre a 1ª fase com ${BLOCO_FC_VIGAS} MPa e pelo menos 7 dias após a concretagem (nota 14 do DWG-00046).` }));
   if (etapa.chave === 'desforma') avisos.push(criarAlerta({ tipo: 'info', mensagem: `Desforma somente com resistência de ${PM_FC_DESFORMA} MPa ou mais.` }));
@@ -16266,7 +16282,7 @@ function registrarHoje(e, etapa, data = hojeIso()) {
     registrarAlteracao();
     return;
   }
-  if ((etapa.campos || []).some((c) => c.obrigatorio) || etapa.chave === 'escavacao') { abrirRegistroEtapa(e, etapa, { data: hoje }); return; }   // v6.40.0: leva a data escolhida
+  if ((etapa.campos || []).some((c) => c.obrigatorio || c.depois) || etapa.chave === 'escavacao') { abrirRegistroEtapa(e, etapa, { data: hoje }); return; }   // v6.40.0: leva a data escolhida
   const erro = validarRegistro(e, etapa, hoje, {});
   if (erro) { abrirRegistroEtapa(e, etapa); return; }
   e.reg[etapa.chave] = { ...e.reg[etapa.chave], data: hoje };
@@ -17397,7 +17413,7 @@ function abrirFichaCompleta(e) {
       const salvo = atual.valores?.[c.chave];
       // comprimento real da raiz: abre com o de projeto para so confirmar ou corrigir
       // v6.40.0: quantidade real obrigatoria abre vazia (o apontador informa o que foi executado)
-      valores[c.chave] = salvo ?? (c.projeto && !c.obrigatorio && e.info[c.projeto] != null ? e.info[c.projeto] : '');
+      valores[c.chave] = salvo ?? (c.projeto && !c.obrigatorio && !c.depois && e.info[c.projeto] != null ? e.info[c.projeto] : '');
     });
     const des = { desabilitado: !podeEditar };
     const campos = [
@@ -17472,7 +17488,8 @@ function abrirFichaCompleta(e) {
     const pergunta = proxima.pontual ? 'Quando foi feito?' : (andando ? 'Quando TERMINOU?' : 'Quando COMEÇOU?');
     const prev = previstoEtapa(e, proxima);
     const atraso = desvioEtapa(prev, null);
-    const pedeValores = (proxima.campos || []).some((c) => c.obrigatorio) || proxima.chave === 'escavacao';
+    const pedeValores = (proxima.campos || []).some((c) => c.obrigatorio || c.depois) || proxima.chave === 'escavacao';
+    const soDepois = !(proxima.campos || []).some((c) => c.obrigatorio) && proxima.chave !== 'escavacao';   // v6.41.0
     const dia = (rotulo, iso, classe) => h('button', { type: 'button', class: `ctc-ap-dia ${classe}`, onClick: fecharE(() => registrarHoje(e, proxima, iso)) },
       h('b', {}, rotulo), h('span', {}, curta(iso)), h('small', {}, diaSemana(iso)));
     const seletor = h('input', {
@@ -17496,13 +17513,22 @@ function abrirFichaCompleta(e) {
         : h('div', { class: 'ctc-ap-acao__corpo' },
           h('p', { class: 'ctc-ap-acao__pergunta' }, pergunta),
           h('div', { class: 'ctc-ap-dias' }, dia('ONTEM', ontemIso(), 'is-ontem'), dia('HOJE', hojeIso(), 'is-hoje'), outroDia),
-          pedeValores ? h('p', { class: 'ctc-ap-acao__dica' }, '📏 Depois de escolher a data, informe as medidas pedidas.') : null),
+          pedeValores ? h('p', { class: 'ctc-ap-acao__dica' }, soDepois ? '📏 Depois de escolher a data, informe as medidas (se ainda não tiver, deixe em branco e preencha depois).' : '📏 Depois de escolher a data, informe as medidas pedidas.') : null),
       h('div', { class: 'ctc-ap-acao__rodape' },
         faltasProx.length ? null : h('button', { type: 'button', class: 'ctc-link', onClick: fecharE(() => abrirRegistroEtapa(e, proxima)) }, 'Registrar com valores / horário'),
         null));
   } else if (!proxima) {
     acao = h('section', { class: 'ctc-ap-acao is-pronta' }, h('b', {}, '✅ Todas as etapas deste elemento estão registradas'));
   }
+
+  // v6.41.0: etapas concluidas sem a medida (pode ficar para depois): aviso com botao para informar
+  const semMedida = medidasPendentes(e);
+  const faltaMedida = semMedida.length ? h('section', { class: 'ctc-stack' }, criarAlerta({
+    tipo: 'warning', titulo: '📏 Falta informar',
+    mensagem: semMedida.map(({ et, campos: cs }) => `${et.texto}: ${cs.map((c) => c.rotulo).join(', ')}`).join(' · '),
+  }), podeEditar ? h('div', { class: 'ctc-cluster' }, ...semMedida.map(({ et }) => criarBotao({
+    texto: `Informar: ${et.texto}`, icone: 'editar', variante: 'primary', tamanho: 'sm', onClick: fecharE(() => abrirRegistroEtapa(e, et)),
+  }))) : null) : null;
 
   // v6.24.0: retornar etapa (vermelho, so o Controlador) e historico dos retornos
   const nRet = (e.retornos || []).length;
@@ -17545,7 +17571,7 @@ function abrirFichaCompleta(e) {
       const valores = {};
       campos.forEach((c) => { if (temValor(v[c.chave])) valores[c.chave] = (c.texto || c.hora || c.opcoes) ? String(v[c.chave]) : num(v[c.chave]); });
       // comprimento igual ao de projeto nao e "mudanca": nao grava so por ter aberto com o valor de projeto
-      campos.filter((c) => c.projeto && !c.obrigatorio).forEach((c) => { if (temValor(valores[c.chave]) && Math.abs(num(valores[c.chave]) - num(e.info[c.projeto])) < 0.005 && !backup[et.chave]?.valores?.[c.chave]) delete valores[c.chave]; });
+      campos.filter((c) => c.projeto && !c.obrigatorio && !c.depois).forEach((c) => { if (temValor(valores[c.chave]) && Math.abs(num(valores[c.chave]) - num(e.info[c.projeto])) < 0.005 && !backup[et.chave]?.valores?.[c.chave]) delete valores[c.chave]; });
       const antigo = backup[et.chave];
       if (antigo && !podeCorrigirRegistros()) {
         const mudouInicio = Boolean(antigo.inicio) && antigo.inicio !== v.inicio;
@@ -17596,7 +17622,7 @@ function abrirFichaCompleta(e) {
 
   const modal = criarModal({
     titulo: e.rotulo, tamanho: 'xl', destruirAoFechar: true,
-    conteudo: [cabecalho, trilha, acao, retorno, extrasQuadro, todas],
+    conteudo: [cabecalho, trilha, faltaMedida, acao, retorno, extrasQuadro, todas],
     acoes: podeEditar
       ? [
         { texto: e.pendencia ? 'Editar pendência' : 'Pendência / obs.', variante: e.pendencia ? 'danger' : 'outline', onClick: () => { abrirPendencia(e); } },
@@ -19305,7 +19331,7 @@ const COR_BLOCO_PDF = { concluida: PDF_CORES.verde, execucao: '#facc15', 'nao-in
    v6.35.0: AVISO DE VERSAO NOVA — no site publicado, confere a versao do index.html (a cada 10 min e ao
    voltar para a aba); se houver uma mais nova, mostra a faixa com o botao Atualizar.
    ========================================================================== */
-const VERSAO_APP = '6.40.0';
+const VERSAO_APP = '6.41.0';
 function versaoMaior(a, b) {
   const pa = String(a).split('.').map(Number); const pb = String(b).split('.').map(Number);
   for (let i = 0; i < 3; i += 1) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0); }
@@ -21411,6 +21437,7 @@ const PROBLEMAS_CONF = {
   ordem: { texto: 'Fora de ordem', classe: 'er', cartao: 'Etapa fora de ordem' },
   datas: { texto: 'Datas', classe: 'er', cartao: 'Início depois do término' },
   futuro: { texto: 'Data no futuro', classe: 'er', cartao: 'Datas no futuro' },
+  medida: { texto: 'Falta medida', classe: 'av', cartao: 'Etapa concluída sem a medida' },   // v6.41.0
 };
 /** Bloco sugerido: o mais comum entre os elementos do mesmo grupo que ja tem bloco. */
 function sugestaoBloco(e) {
@@ -21441,6 +21468,7 @@ function conferirBanco() {
       const fut = [rg.inicio, rg.data].filter((d) => d && d > hoje);
       if (fut.length) lista.push({ e, tipo: 'futuro', detalhe: `${et.texto}: ${fut.map(dataTexto).join(' / ')} (hoje é ${dataTexto(hoje)})` });
     });
+    medidasPendentes(e).forEach(({ et, campos }) => lista.push({ e, tipo: 'medida', detalhe: `${et.texto} (${dd(e.reg[et.chave].data)}): falta ${campos.map((c) => c.rotulo).join(', ')}` }));
   });
   return lista.sort((a, b) => String(a.e.id).localeCompare(String(b.e.id), 'pt-BR', { numeric: true }));
 }
@@ -22292,7 +22320,7 @@ function abrirAplicativo({ perfil, usuario, base, nomeArquivo }) {
         },
         { titulo: 'Sistema', itens: [{ id: 'painel-sessao', texto: perfil === 'visualizador' ? 'Sessão (Visualizador)' : `${NOME_PERFIL[perfil] || 'Controlador'} (salvar e ferramentas)`, icone: 'usuario' }, ...(['controlador', 'administrador'].includes(perfil) ? [{ id: 'avisos', texto: 'E-mails de aviso', icone: 'email' }] : []), { id: 'sincronizacao', texto: 'Sincronização', icone: 'sinc' }, { id: 'privacidade', texto: 'Privacidade e Termos', icone: 'escudo' }] },
       ],
-      rodape: apontador ? 'Modo apontador · Controle de Campo v6.40.0' : 'Controle de Execução em Campo v6.40.0',
+      rodape: apontador ? 'Modo apontador · Controle de Campo v6.41.0' : 'Controle de Execução em Campo v6.41.0',
     },
     paginas: {
       campo: { titulo: '', nomeCurto: 'Campo', caminho: [], render: paginaCampo },
@@ -22332,7 +22360,7 @@ const telaEntrada = criarTelaEntrada({
   armazenamento,
   criarBaseNova: criarBaseDoProjeto,
   textoBaseInicial: 'Nenhuma base importada: será usado o projeto (Segmentos 01A e 01B, central de concreto e obras provisórias) sem registros. Bases do Controle de Estacas anterior também podem ser importadas.',
-  rodape: 'Controle de Execução em Campo v6.40.0 — acesso pelo login do Portal KZ (ou pelos controladores da base).',
+  rodape: 'Controle de Execução em Campo v6.41.0 — acesso pelo login do Portal KZ (ou pelos controladores da base).',
   nomeControle: NOME_CONTROLE_KZ,
   onLoginPortal: async () => { await garantirNuvemKZ(); return true; },
   onEntrar: abrirAplicativo,
