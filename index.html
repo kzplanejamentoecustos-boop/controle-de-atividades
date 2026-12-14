@@ -8281,7 +8281,8 @@ return { iniciarFirebase, observarLogin, sair, entrar, usuarioAtual, carregarPer
           metalica) podem ficar em branco ao concluir a etapa e ser informados depois, sem autorizacao do
           Controlador e sem e-mail. O quadro da estaca mostra "Falta informar" com o botao para preencher, e a aba
           Conferencia ganha o cartao "Etapa concluida sem a medida". Relatorios mostram "—" enquanto falta.
-   6.42.0: Relatorio geral (aba Relatorios): situacao atual da obra inteira, sem periodo, em PDF e/ou PowerPoint
+   6.42.0: Relatorio geral (aba Relatorios): situacao atual dos locais escolhidos (laje, central, provisorias,
+          canteiro; todos marcados ao abrir), sem periodo, em PDF e/ou PowerPoint
           com planilha Excel. Situacao geral (cartoes e quadro por local e frente), vista 3D de cada local,
           estoque de pre-moldados, resumo por bloco, planta de cada bloco (ou do grupo do projeto para quem esta
           sem bloco: eixo, fundacoes da central, edificacoes...) com uma pagina por elemento iniciado (esquema 3D
@@ -21031,7 +21032,7 @@ function comporPaginaRelatorio(out, pg, ctx, W, H) {
     const sub = String(nome || '').replace(/^relat[óo]rio geral\s*[—–-]?\s*/i, '') || `Situação em ${emissao.slice(0, 10)}`;
     comporCapaModelo(out, W, H, {
       titulo: 'Relatório geral', subtitulo: sub,
-      linhas: [obra, `Situação da obra em ${emissao}`, 'Todos os locais · todos os elementos iniciados', `Emitido em ${emissao} · por ${emissor}`],
+      linhas: [obra, `Situação da obra em ${emissao}`, `${(pg.locais || []).length === Object.keys(SEGMENTOS).length ? 'Todos os locais' : (pg.locais || []).map((seg) => SEGMENTOS[seg].texto).join(' · ')} · elementos iniciados`, `Emitido em ${emissao} · por ${emissor}`],
     });
     return;
   }
@@ -21349,9 +21350,10 @@ function grupoRelGeral(e) {
   const g = e.grupo || TIPOS[e.tipo].nome.split(' (')[0];
   return { chave: `G|${e.seg}|${g}`, rotulo: e.seg === '01' ? g : `${SEGMENTOS[e.seg].texto} · ${g}`, ehBloco: false, seg: e.seg };
 }
-function paginasRelatorioGeral() {
-  const ordemSeg = Object.keys(SEGMENTOS);
-  const paginas = [{ tipo: 'capa' }];
+function paginasRelatorioGeral(locais = Object.keys(SEGMENTOS)) {   // v6.42.0: locais escolhidos na janela
+  const ordemSeg = Object.keys(SEGMENTOS).filter((seg) => locais.includes(seg));
+  const elementos = ELEMENTOS_TODOS().filter((e) => ordemSeg.includes(e.seg));   // so os locais do relatorio
+  const paginas = [{ tipo: 'capa', locais: ordemSeg }];
   // situacao geral: cartoes + uma linha por local e frente
   const linhas = [];
   ordemSeg.forEach((seg) => {
@@ -21371,7 +21373,7 @@ function paginasRelatorioGeral() {
   // vista 3D de cada local
   ordemSeg.forEach((seg) => { const lista = elementos.filter((e) => e.seg === seg); if (lista.length) paginas.push({ tipo: 'vista3d', seg, lista }); });
   // estoque de pre-moldados
-  const estoque = resumoEstoquePM();
+  const estoque = ordemSeg.includes('01') ? resumoEstoquePM() : [];   // pre-moldados sao da laje estaqueada
   const porPagE = 26;
   for (let i = 0; i < estoque.length; i += porPagE) paginas.push({ tipo: 'estoque', linhas: estoque.slice(i, i + porPagE), todas: estoque, continua: i > 0, ultima: i + porPagE >= estoque.length });
   // grupos (blocos primeiro) com os elementos iniciados
@@ -21403,8 +21405,11 @@ function paginasRelatorioGeral() {
   }
   return paginas;
 }
-async function gerarRelatorioGeral({ formato, nome, aoProgresso }) {
-  return produzirRelatorioPaginas(paginasRelatorioGeral(), { formato, nome: nome || `Relatório geral — ${dataTexto(hojeIso())}`, aoProgresso, geral: true });
+const ELEMENTOS_TODOS = () => elementos;
+async function gerarRelatorioGeral({ formato, nome, aoProgresso, locais }) {
+  const segs = locais && locais.length ? locais : Object.keys(SEGMENTOS);
+  if (!segs.some((seg) => elementos.some((e) => e.seg === seg))) throw new Error('Nenhum elemento nos locais escolhidos.');
+  return produzirRelatorioPaginas(paginasRelatorioGeral(segs), { formato, nome: nome || `Relatório geral — ${dataTexto(hojeIso())}`, aoProgresso, geral: true });
 }
 
 /** Tabela simples numa pagina do relatorio: colunas [[titulo, fracao, alinhar]], linhas de textos. */
@@ -21636,6 +21641,10 @@ function abrirExportarRelatorioBlocos() {
 /** v6.42.0: janela "Exportar relatório geral": formato e nome (sem periodo: situacao atual). */
 function abrirExportarRelatorioGeral() {
   const hoje = hojeIso();
+  const selLocais = criarSeletorMultiplo({
+    rotulo: 'Locais', opcoes: Object.entries(SEGMENTOS).map(([valor, sg]) => ({ valor, texto: sg.texto })),
+    selecionados: Object.keys(SEGMENTOS), semFiltroVazio: false, emLinha: true,
+  });
   const formulario = criarFormulario({
     colunas: 1, semBotoes: true,
     valores: { formato: 'ambos', nome: `Relatório geral — ${dataTexto(hoje)}` },
@@ -21644,9 +21653,11 @@ function abrirExportarRelatorioGeral() {
       { nome: 'nome', rotulo: 'Nome do relatório', larguraTotal: true, obrigatorio: true, regras: { maxCaracteres: 120 } },
     ],
     onEnviar: async (v) => {
+      const locais = selLocais.obterSelecionados();
+      if (!locais.length) { toast.aviso('Escolha os locais', 'Marque pelo menos um local para o relatório.'); return; }
       const aviso = toast.info('Gerando relatório geral', 'Montando as páginas e os desenhos 3D…');
       try {
-        const r = await gerarRelatorioGeral({ formato: v.formato, nome: v.nome.trim() });
+        const r = await gerarRelatorioGeral({ formato: v.formato, nome: v.nome.trim(), locais });
         modal.fechar();
         abrirArquivosRelatorio({ ...r, texto: `${r.blocos} bloco(s) / grupo(s), ${r.elementos} elemento(s) iniciado(s), ${r.paginas} página(s).` });
       } catch (erro) {
@@ -21658,7 +21669,8 @@ function abrirExportarRelatorioGeral() {
   const modal = criarModal({
     titulo: 'Exportar relatório geral', tamanho: 'md', destruirAoFechar: true,
     conteudo: [
-      h('p', { class: 'ctc-text-sm ctc-text-muted' }, 'Situação atual da obra inteira (todos os locais), sem filtro de período: totais por local e frente, vista 3D de cada local, estoque de pré-moldados, planta de cada bloco (ou do grupo do projeto, para quem está sem bloco) com uma página por elemento iniciado — esquema 3D e datas reais de cada etapa — e as pendências e observações. Vem junto uma planilha Excel com as etapas.'),
+      h('div', { class: 'ctc-stack', style: 'gap:6px' }, h('strong', {}, 'Locais do relatório'), selLocais.elemento),
+      h('p', { class: 'ctc-text-sm ctc-text-muted' }, 'Situação atual dos locais escolhidos, sem filtro de período: totais por local e frente, vista 3D de cada local, estoque de pré-moldados, planta de cada bloco (ou do grupo do projeto, para quem está sem bloco) com uma página por elemento iniciado — esquema 3D e datas reais de cada etapa — e as pendências e observações. Vem junto uma planilha Excel com as etapas.'),
       formulario.elemento,
     ],
     acoes: [{ texto: 'Cancelar', variante: 'outline' }, { texto: 'Gerar relatório', variante: 'primary', fechar: false, onClick: () => formulario.enviar() }],
@@ -22568,7 +22580,7 @@ function abrirAplicativo({ perfil, usuario, base, nomeArquivo }) {
         },
         { titulo: 'Sistema', itens: [{ id: 'painel-sessao', texto: perfil === 'visualizador' ? 'Sessão (Visualizador)' : `${NOME_PERFIL[perfil] || 'Controlador'} (salvar e ferramentas)`, icone: 'usuario' }, ...(['controlador', 'administrador'].includes(perfil) ? [{ id: 'avisos', texto: 'E-mails de aviso', icone: 'email' }] : []), { id: 'sincronizacao', texto: 'Sincronização', icone: 'sinc' }, { id: 'privacidade', texto: 'Privacidade e Termos', icone: 'escudo' }] },
       ],
-      rodape: apontador ? 'Modo apontador · Controle de Campo v6.41.0' : 'Controle de Execução em Campo v6.41.0',
+      rodape: apontador ? 'Modo apontador · Controle de Campo v6.42.0' : 'Controle de Execução em Campo v6.42.0',
     },
     paginas: {
       campo: { titulo: '', nomeCurto: 'Campo', caminho: [], render: paginaCampo },
