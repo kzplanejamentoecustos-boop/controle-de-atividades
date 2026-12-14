@@ -8028,7 +8028,7 @@ return { iniciarFirebase, observarLogin, sair, entrar, usuarioAtual, carregarPer
 /* ===== app.js ===== */
 /* =============================================================================
    Controle de Execução em Campo — Laje Estaqueada OTF3 (TECON Salvador) — app.js
-   Versao: 6.41.0
+   Versao: 6.42.0
    Construido sobre o CTC App Base 1.6.0 (CTC App Standard).
 
    6.1.0: tela de entrada, boas-vindas e carregamento no modelo do Controle de Custos
@@ -8281,6 +8281,12 @@ return { iniciarFirebase, observarLogin, sair, entrar, usuarioAtual, carregarPer
           metalica) podem ficar em branco ao concluir a etapa e ser informados depois, sem autorizacao do
           Controlador e sem e-mail. O quadro da estaca mostra "Falta informar" com o botao para preencher, e a aba
           Conferencia ganha o cartao "Etapa concluida sem a medida". Relatorios mostram "—" enquanto falta.
+   6.42.0: Relatorio geral (aba Relatorios): situacao atual da obra inteira, sem periodo, em PDF e/ou PowerPoint
+          com planilha Excel. Situacao geral (cartoes e quadro por local e frente), vista 3D de cada local,
+          estoque de pre-moldados, resumo por bloco, planta de cada bloco (ou do grupo do projeto para quem esta
+          sem bloco: eixo, fundacoes da central, edificacoes...) com uma pagina por elemento iniciado (esquema 3D
+          e datas reais) e pendencias / observacoes. Relatorio por blocos e o geral usam o mesmo motor.
+          Elementos que nao sao estaca aparecem como "Concluido" (nao "arrasado"); titulo longo e encurtado.
 
    6.0.0: reconstrucao para uso em TABLET no campo, a partir dos projetos das pastas
           "01. CENTRAL DE CONCRETO" e "07. PROJETO EXECUTIVO".
@@ -19331,7 +19337,7 @@ const COR_BLOCO_PDF = { concluida: PDF_CORES.verde, execucao: '#facc15', 'nao-in
    v6.35.0: AVISO DE VERSAO NOVA — no site publicado, confere a versao do index.html (a cada 10 min e ao
    voltar para a aba); se houver uma mais nova, mostra a faixa com o botao Atualizar.
    ========================================================================== */
-const VERSAO_APP = '6.41.0';
+const VERSAO_APP = '6.42.0';
 function versaoMaior(a, b) {
   const pa = String(a).split('.').map(Number); const pb = String(b).split('.').map(Number);
   for (let i = 0; i < 3; i += 1) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0); }
@@ -20638,6 +20644,9 @@ const CATEGORIAS_REL = {
   nao: { texto: 'Não iniciado', cor: '#cbd5e1' },
 };
 const ORDEM_CATEGORIAS_REL = ['execucao', 'executado', 'concretado', 'arrasado', 'ensaio', 'pendencia', 'nao'];
+const ehEstacaRel = (e) => ['estaca-metalica', 'estaca-raiz'].includes(e.tipo);
+/** v6.42.0: texto da situacao no relatorio: "Concluído (arrasado)" so para estaca; os demais elementos "Concluído". */
+const textoCategoriaRel = (e) => { const cat = categoriaRel(e); return cat === 'arrasado' && !ehEstacaRel(e) ? 'Concluído' : CATEGORIAS_REL[cat].texto; };
 function categoriaRel(e) {
   if (e.pendencia) return 'pendencia';
   if (['estaca-metalica', 'estaca-raiz'].includes(e.tipo)) {
@@ -20693,7 +20702,7 @@ function etapaExataRel(e) {
     const a = andamento[andamento.length - 1];
     return `${a.texto} em execução (desde ${dd(e.reg[a.chave].inicio)})${ultima ? ` · última concluída: ${ultima.texto} (${dd(e.reg[ultima.chave].data)})` : ''}`;
   }
-  if (ultima) return `${ultima.texto} concluída (${dd(e.reg[ultima.chave].data)})${statusDe(e) === 'concluida' ? ' · estaca concluída' : ''}`;
+  if (ultima) return `${ultima.texto} concluída (${dd(e.reg[ultima.chave].data)})${statusDe(e) === 'concluida' ? (ehEstacaRel(e) ? ' · estaca concluída' : ' · elemento concluído') : ''}`;
   return 'Não iniciada';
 }
 /**
@@ -20761,7 +20770,7 @@ function desenharBolhaChamadaRel(c, k, nomeBloco, seg, lim) {
  * Planta 2D do bloco: area em volta do bloco com eixos e linhas, elementos vizinhos claros, os do bloco nas
  * cores da situacao (os que estao no relatorio fortes, os demais do bloco claros) e a ameba contornando o bloco.
  */
-function canvasPlantaBloco(nomeBloco, doBloco, noRelatorio, W = 1700, H = 1150) {
+function canvasPlantaBloco(nomeBloco, doBloco, noRelatorio, W = 1700, H = 1150, { semBolha = false } = {}) {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const c = cv.getContext('2d');
   c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
@@ -20821,7 +20830,7 @@ function canvasPlantaBloco(nomeBloco, doBloco, noRelatorio, W = 1700, H = 1150) 
     c.lineWidth = 5; c.strokeStyle = '#ffffff'; c.strokeText(txt, px, py + 6); c.fillStyle = rel.has(e.id) ? '#0f172a' : '#64748b'; c.fillText(txt, px, py + 6);
   });
   // bolha da chamada (numero do bloco / segmento) com linha de chamada ate o canto superior esquerdo
-  desenharBolhaChamadaRel(c, caixa, nomeBloco, seg, { xMin: mE + 20, yMin: mT + 20, xMax: W - 20, yMax: H - 60 });
+  if (!semBolha) desenharBolhaChamadaRel(c, caixa, nomeBloco, seg, { xMin: mE + 20, yMin: mT + 20, xMax: W - 20, yMax: H - 60 });
   // escala grafica
   const passo = esc * 5; c.fillStyle = '#0f172a'; c.fillRect(W - 40 - passo, H - 34, passo, 8); c.font = '18px Arial'; c.textAlign = 'center'; c.textBaseline = 'bottom';
   c.fillText('5 m', W - 40 - passo / 2, H - 40);
@@ -21008,15 +21017,28 @@ function paginasRelatorioBlocos({ de, ate, etapas }) {
  */
 function comporPaginaRelatorio(out, pg, ctx, W, H) {
   const M = 28;
-  const { nome, de, ate, textoEtapas, emissao, emissor, obra, numero, total } = ctx;
+  const { nome, de, ate, textoEtapas, emissao, emissor, obra, numero, total, geral } = ctx;
   const periodoTxt = `${de ? dataTexto(de) : 'início'} a ${ate ? dataTexto(ate) : 'hoje'}`;
   const cabecalho = (titulo, direita) => {   // v6.32.0: faixa do modelo + titulo azul
     faixaModelo(out, W, 7);
-    out.txt(M, 34, titulo, { tam: 16, neg: true, cor: MODELO_COR.titulo, fonte: 'Open Sans' });
+    const livre = W - 2 * M - (direita ? larguraTextoPdf(direita, 10, false) + 24 : 0);   // v6.42.0: titulo longo e encurtado
+    out.txt(M, 34, ajustarTextoPdf(titulo, livre / 1.1, 16, true), { tam: 16, neg: true, cor: MODELO_COR.titulo, fonte: 'Open Sans' });
     if (direita) out.txt(W - M, 34, direita, { tam: 10, cor: REL_COR.suave, alinhar: 'direita' });
     out.lin(M, 45, W - M, 45, REL_COR.borda, 0.8);
   };
   const rodape = () => rodapeModelo(out, W, H, { texto: `${nome} · ${obra} · emitido em ${emissao}`, numero, total, comSumario: pg.tipo !== 'sumario', M });   // v6.35.0: logo + ↑ Sumario
+  if (pg.tipo === 'capa' && geral) {   // v6.42.0: capa do relatorio geral (situacao atual, sem periodo)
+    const sub = String(nome || '').replace(/^relat[óo]rio geral\s*[—–-]?\s*/i, '') || `Situação em ${emissao.slice(0, 10)}`;
+    comporCapaModelo(out, W, H, {
+      titulo: 'Relatório geral', subtitulo: sub,
+      linhas: [obra, `Situação da obra em ${emissao}`, 'Todos os locais · todos os elementos iniciados', `Emitido em ${emissao} · por ${emissor}`],
+    });
+    return;
+  }
+  if (pg.tipo === 'resumo-geral') { comporResumoGeralRel(out, pg, ctx, W, H, { cabecalho, rodape, M }); return; }
+  if (pg.tipo === 'vista3d') { comporVista3dRel(out, pg, W, H, { cabecalho, rodape, M }); return; }
+  if (pg.tipo === 'estoque') { comporEstoqueRel(out, pg, ctx, W, H, { cabecalho, rodape, M }); return; }
+  if (pg.tipo === 'pendencias') { comporPendenciasRel(out, pg, W, H, { cabecalho, rodape, M }); return; }
   if (pg.tipo === 'capa') {   // v6.32.0: capa no formato do modelo
     const sub = String(nome || '').replace(/^relat[óo]rio por blocos\s*[—–-]?\s*/i, '') || periodoTxt;
     comporCapaModelo(out, W, H, {
@@ -21030,7 +21052,7 @@ function comporPaginaRelatorio(out, pg, ctx, W, H) {
     return;
   }
   if (pg.tipo === 'resumo') {   // v6.32.0: so o quadro por bloco, contando TODOS os elementos do bloco (Banco de dados)
-    cabecalho('Resumo do relatório', ajustarTextoPdf(obra, W * 0.5, 10));
+    cabecalho(geral ? 'Resumo por bloco' : 'Resumo do relatório', ajustarTextoPdf(obra, W * 0.5, 10));
     const x0 = M; const larg = W - 2 * M; let ty = 76;
     out.txt(x0, ty, 'Resumo por bloco', { tam: 13, neg: true, cor: REL_COR.marca });
     out.txt(x0 + larg, ty, `Situação em ${emissao}`, { tam: 9, cor: REL_COR.suave, alinhar: 'direita' }); ty += 10;
@@ -21063,13 +21085,13 @@ function comporPaginaRelatorio(out, pg, ctx, W, H) {
     return;
   }
   if (pg.tipo === 'planta') {
-    cabecalho(`${pg.bloco} — planta`, ajustarTextoPdf(String(nome).includes(periodoTxt) ? nome : `${nome} · ${periodoTxt}`, W * 0.55, 10));
+    cabecalho(`${pg.bloco} — planta`, ajustarTextoPdf(geral || String(nome).includes(periodoTxt) ? nome : `${nome} · ${periodoTxt}`, W * 0.55, 10));
     const top = 60; const areaW = W * 0.68 - M; const areaH = H - top - 36;
     const cvP = pg.canvasPlanta; const k = Math.min(areaW / cvP.width, areaH / cvP.height);
     out.ret(M, top, areaW, areaH, { stroke: REL_COR.borda, lw: 0.6 });
     out.img(cvP, M + (areaW - cvP.width * k) / 2, top + (areaH - cvP.height * k) / 2, cvP.width * k, cvP.height * k);
     const xr = W * 0.68 + 10; const lr = W - M - xr; let y = top;
-    out.txt(xr, y + 10, 'Onde fica o bloco', { tam: 10, neg: true, cor: REL_COR.marca }); y += 16;
+    out.txt(xr, y + 10, pg.ehBloco === false ? 'Onde fica' : 'Onde fica o bloco', { tam: 10, neg: true, cor: REL_COR.marca }); y += 16;
     const cvM = pg.canvasMapa; const km = lr / cvM.width; out.img(cvM, xr, y, lr, cvM.height * km); y += cvM.height * km + 16;
     out.txt(xr, y, 'Legenda (como no Campo)', { tam: 10, neg: true, cor: REL_COR.marca }); y += 6;
     ORDEM_CATEGORIAS_REL.forEach((cat, i) => {
@@ -21077,13 +21099,13 @@ function comporPaginaRelatorio(out, pg, ctx, W, H) {
       out.img(simboloCategoriaRel(cat), x, yy, 10, 10); out.txt(x + 14, yy + 8.5, CATEGORIAS_REL[cat].texto, { tam: 8, cor: REL_COR.texto });
     });
     y += Math.ceil(ORDEM_CATEGORIAS_REL.length / 2) * 14 + 2;
-    out.txt(xr, y + 4, 'Forte = no relatório · clara = demais do bloco', { tam: 7.5, cor: REL_COR.suave }); y += 22;
-    out.txt(xr, y, `No relatório (${pg.rel.length})`, { tam: 10, neg: true, cor: REL_COR.marca }); y += 6;
+    out.txt(xr, y + 4, geral ? 'Forte = iniciado · clara = ainda não iniciado' : 'Forte = no relatório · clara = demais do bloco', { tam: 7.5, cor: REL_COR.suave }); y += 22;
+    out.txt(xr, y, geral ? `Iniciados (${pg.rel.length} de ${pg.doBloco.length})` : `No relatório (${pg.rel.length})`, { tam: 10, neg: true, cor: REL_COR.marca }); y += 6;
     const cabe = Math.floor((H - 40 - y) / 24);
     pg.rel.slice(0, cabe).forEach((e) => {
       const cat = categoriaRel(e);
       y += 13; out.img(simboloCategoriaRel(cat), xr, y - 9, 10, 10);
-      out.txt(xr + 14, y, `${e.rotulo} · ${CATEGORIAS_REL[cat].texto}`, { tam: 8.5, neg: true, cor: REL_COR.texto });
+      out.txt(xr + 14, y, ajustarTextoPdf(`${e.rotulo} · ${textoCategoriaRel(e)}`, lr - 15, 8.5, true), { tam: 8.5, neg: true, cor: REL_COR.texto });
       y += 11; out.txt(xr + 14, y, ajustarTextoPdf(etapaExataRel(e), lr - 15, 7.5), { tam: 7.5, cor: REL_COR.suave });
     });
     if (pg.rel.length > cabe) out.txt(xr, y + 14, `… e mais ${pg.rel.length - cabe}`, { tam: 8, cor: REL_COR.suave });
@@ -21092,7 +21114,7 @@ function comporPaginaRelatorio(out, pg, ctx, W, H) {
   }
   // pagina de um elemento
   const e = pg.e;
-  cabecalho(`${pg.bloco} — ${e.rotulo}`, ajustarTextoPdf(`${TIPOS[e.tipo].nome.split(' (')[0]} · ${CATEGORIAS_REL[categoriaRel(e)].texto}`, W * 0.45, 10.5));
+  cabecalho(`${pg.bloco} — ${e.rotulo}`, ajustarTextoPdf(`${TIPOS[e.tipo].nome.split(' (')[0]} · ${textoCategoriaRel(e)}`, W * 0.4, 10));
   const top = 58; const areaW = W * 0.46 - M; const areaH = H - top - 34;
   const cvE = pg.canvasEsquema; const k = Math.min(areaW / cvE.width, areaH / cvE.height);
   out.img(cvE, M + (areaW - cvE.width * k) / 2, top, cvE.width * k, cvE.height * k);
@@ -21111,7 +21133,7 @@ function comporPaginaRelatorio(out, pg, ctx, W, H) {
   out.txt(xr + c1 + 6, y + 12.5, 'Início', { tam: 8.5, neg: true, cor: REL_COR.branco });
   out.txt(xr + c1 + c2 + 6, y + 12.5, 'Término', { tam: 8.5, neg: true, cor: REL_COR.branco });
   y += 18;
-  etapasRelatorio(e, de, ate).forEach((l, i) => {
+  etapasRelatorio(e, de, ate).map((l) => (geral ? { ...l, noPeriodo: false } : l)).forEach((l, i) => {
     out.ret(xr, y, lr, 17, { fill: l.noPeriodo ? REL_COR.destaque : (i % 2 ? REL_COR.fundo : REL_COR.branco) });
     out.txt(xr + 6, y + 12, ajustarTextoPdf(l.texto, c1 - 10, 8.5), { tam: 8.5, neg: l.noPeriodo, cor: REL_COR.texto });
     out.txt(xr + c1 + 6, y + 12, l.pontual ? '—' : (l.inicio ? dataTexto(l.inicio) : '—'), { tam: 8.5, neg: l.noPeriodo, cor: REL_COR.texto });
@@ -21119,12 +21141,12 @@ function comporPaginaRelatorio(out, pg, ctx, W, H) {
     y += 17;
   });
   out.lin(xr, y, xr + lr, y, REL_COR.borda, 0.6);
-  out.txt(xr, y + 12, 'Verde: data dentro do período do relatório · "—": sem registro', { tam: 7.5, cor: REL_COR.suave });
+  out.txt(xr, y + 12, geral ? '"—": sem registro' : 'Verde: data dentro do período do relatório · "—": sem registro', { tam: 7.5, cor: REL_COR.suave });
   y += 30;
   // v6.40.0: estaca raiz mostra as quantidades REAIS executadas (nao as de projeto)
   const ehRaiz = e.tipo === 'estaca-raiz';
   out.txt(xr, y, ehRaiz ? 'Quantidades executadas (real)' : 'Dados do projeto', { tam: 12, neg: true, cor: REL_COR.marca }); y += 8;
-  const dados = [['Bloco', pg.bloco], ['Local', textoLocal(e)], ['Tipo', TIPOS[e.tipo].nome],
+  const dados = [[pg.ehBloco === false ? 'Grupo' : 'Bloco', pg.bloco], ['Local', textoLocal(e)], ['Tipo', TIPOS[e.tipo].nome],
     ...(ehRaiz ? quantidadesReaisRaiz(e) : dadosProjeto(e).map(([r, v]) => [r, valorBanco(v)]))];
   const cabeDados = Math.max(3, Math.floor((H - 40 - y - (e.pendencia || e.observacao ? 50 : 0)) / 14));
   dados.slice(0, cabeDados).forEach(([r, v]) => {
@@ -21144,7 +21166,7 @@ function comporPaginaRelatorio(out, pg, ctx, W, H) {
 function saidaPdf(doc) {
   return {
     ret: (x, y, w, h0, { fill, stroke, lw = 0.6 } = {}) => doc.retangulo(x, y, w, h0, { preenchimento: fill, contorno: stroke, espessura: lw }),
-    txt: (x, y, texto, { tam = 9, neg = false, cor = REL_COR.texto, alinhar = 'esquerda' } = {}) => doc.texto(x, y, String(texto ?? ''), { tamanho: tam, negrito: neg, cor, alinhar }),
+    txt: (x, y, texto, { tam = 9, neg = false, cor = REL_COR.texto, alinhar = 'esquerda' } = {}) => doc.texto(x, y, String(texto ?? '').replace(/\u2212/g, '-'), { tamanho: tam, negrito: neg, cor, alinhar }),   // v6.42.0: − nao existe na fonte do PDF
     img: (cv, x, y, w, h0) => doc.imagem(cv, x, y, w, h0),
     lin: (x1, y1, x2, y2, cor = REL_COR.borda, lw = 0.6) => doc.linha(x1, y1, x2, y2, cor, lw),
     link: (x, y, w, h0, indice) => doc.link(x, y, w, h0, indice),   // v6.35.0
@@ -21308,13 +21330,194 @@ function baixarArquivo(blob, nome) {
 async function gerarRelatorioBlocos({ formato, de, ate, etapas, nome, aoProgresso }) {
   const paginas = paginasRelatorioBlocos({ de, ate, etapas });
   if (!paginas.some((p) => p.tipo === 'planta')) throw new Error('Nenhum elemento com bloco no período e nas etapas escolhidas.');
-  // v6.32.0: sumario (logo apos a capa): resumo + um item por bloco, com as paginas
+  const opcoes = opcoesEtapasRelatorio();
+  const textoEtapas = etapas.length ? etapas.map((v) => { const o = opcoes.find((x) => x.valor === v); return o ? (o.completo || o.texto) : v; }).join(' · ') : 'Todas (qualquer etapa executada no período)';
+  return produzirRelatorioPaginas(paginas, { formato, de, ate, textoEtapas, nome, aoProgresso });
+}
+
+/* =============================================================================
+   v6.42.0: RELATORIO GERAL (situacao atual da obra inteira, sem periodo)
+   Capa, sumario, situacao geral (totais por local e frente), vista 3D de cada local, estoque de
+   pre-moldados, resumo por bloco, planta de cada bloco ou grupo (eixo, fundacoes da central...) com
+   uma pagina por elemento iniciado (esquema 3D + datas reais) e as pendencias / observacoes.
+   ========================================================================== */
+const iniciadoRel = (e) => Boolean(e.pendencia) || statusDe(e) !== 'nao-iniciada';
+/** Grupo do elemento no relatorio geral: o bloco (Banco de dados) ou, sem bloco, o grupo do projeto no local. */
+function grupoRelGeral(e) {
+  const b = blocoDe(e);
+  if (b) return { chave: `B|${b}`, rotulo: b, ehBloco: true, seg: e.seg };
+  const g = e.grupo || TIPOS[e.tipo].nome.split(' (')[0];
+  return { chave: `G|${e.seg}|${g}`, rotulo: e.seg === '01' ? g : `${SEGMENTOS[e.seg].texto} · ${g}`, ehBloco: false, seg: e.seg };
+}
+function paginasRelatorioGeral() {
+  const ordemSeg = Object.keys(SEGMENTOS);
+  const paginas = [{ tipo: 'capa' }];
+  // situacao geral: cartoes + uma linha por local e frente
+  const linhas = [];
+  ordemSeg.forEach((seg) => {
+    const lista = elementos.filter((e) => e.seg === seg);
+    frentesDoSegmento(seg).forEach((f) => {
+      const lf = lista.filter((e) => tipoDe(e).frente === f);
+      if (lf.length) linhas.push({ local: SEGMENTOS[seg].texto, frente: FRENTES[f]?.texto || f, t: totaisDe(lf) });
+    });
+  });
+  const totalGeral = totaisDe(elementos);
+  const porPag1 = 15; const porPagN = 24;
+  for (let i = 0, p = 0; i < linhas.length || p === 0; p += 1) {
+    const n = p === 0 ? porPag1 : porPagN;
+    paginas.push({ tipo: 'resumo-geral', linhas: linhas.slice(i, i + n), total: totalGeral, continua: p > 0, ultima: i + n >= linhas.length });
+    i += n;
+  }
+  // vista 3D de cada local
+  ordemSeg.forEach((seg) => { const lista = elementos.filter((e) => e.seg === seg); if (lista.length) paginas.push({ tipo: 'vista3d', seg, lista }); });
+  // estoque de pre-moldados
+  const estoque = resumoEstoquePM();
+  const porPagE = 26;
+  for (let i = 0; i < estoque.length; i += porPagE) paginas.push({ tipo: 'estoque', linhas: estoque.slice(i, i + porPagE), todas: estoque, continua: i > 0, ultima: i + porPagE >= estoque.length });
+  // grupos (blocos primeiro) com os elementos iniciados
+  const iniciados = elementos.filter(iniciadoRel);
+  const grupos = new Map();
+  iniciados.forEach((e) => { const g = grupoRelGeral(e); if (!grupos.has(g.chave)) grupos.set(g.chave, g); });
+  const lista = [...grupos.values()].sort((a, b) => (a.ehBloco === b.ehBloco ? 0 : (a.ehBloco ? -1 : 1))
+    || ordemSeg.indexOf(a.seg) - ordemSeg.indexOf(b.seg) || ordenarBlocos(a.rotulo, b.rotulo));
+  const chaves = new Map(elementos.map((e) => [e.id, grupoRelGeral(e).chave]));
+  const blocos = lista.filter((g) => g.ehBloco);
+  if (blocos.length) {
+    paginas.push({ tipo: 'resumo', blocos: blocos.map((g) => ({ bloco: g.rotulo, lista: iniciados.filter((e) => chaves.get(e.id) === g.chave), todos: elementos.filter((e) => chaves.get(e.id) === g.chave) })), semBloco: 0, total: iniciados.length });
+  }
+  lista.forEach((g) => {
+    const doGrupo = elementos.filter((e) => chaves.get(e.id) === g.chave).sort(ordenarCodigos);
+    const rel = doGrupo.filter(iniciadoRel);
+    paginas.push({ tipo: 'planta', bloco: g.rotulo, ehBloco: g.ehBloco, doBloco: doGrupo, rel });
+    rel.forEach((e) => paginas.push({ tipo: 'elemento', bloco: g.rotulo, ehBloco: g.ehBloco, e }));
+  });
+  // pendencias e observacoes
+  const itens = [
+    ...elementos.filter((e) => e.pendencia).map((e) => ({ e, tipo: 'Pendência', texto: e.descricaoPendencia || 'sim' })),
+    ...elementos.filter((e) => e.observacao).map((e) => ({ e, tipo: 'Observação', texto: e.observacao })),
+  ];
+  const porPagP = 24;
+  for (let i = 0, p = 0; i < itens.length || p === 0; p += 1) {
+    paginas.push({ tipo: 'pendencias', itens: itens.slice(i, i + porPagP), total: itens.length, nPend: elementos.filter((e) => e.pendencia).length, continua: p > 0 });
+    i += porPagP;
+  }
+  return paginas;
+}
+async function gerarRelatorioGeral({ formato, nome, aoProgresso }) {
+  return produzirRelatorioPaginas(paginasRelatorioGeral(), { formato, nome: nome || `Relatório geral — ${dataTexto(hojeIso())}`, aoProgresso, geral: true });
+}
+
+/** Tabela simples numa pagina do relatorio: colunas [[titulo, fracao, alinhar]], linhas de textos. */
+function tabelaRel(out, x0, y, larg, cols, linhas, { alt = 17, tam = 9, negrito = () => false, fundo = null } = {}) {
+  out.ret(x0, y, larg, alt + 2, { fill: REL_COR.marca });
+  let cx = x0;
+  cols.forEach(([tt, f, al]) => { out.txt(al === 'direita' ? cx + larg * f - 6 : cx + 6, y + alt - 4, tt, { tam: tam - 0.5, neg: true, cor: REL_COR.branco, alinhar: al || 'esquerda' }); cx += larg * f; });
+  y += alt + 2;
+  linhas.forEach((l, i) => {
+    const f = fundo ? fundo(i) : null;
+    if (f) out.ret(x0, y, larg, alt, { fill: f }); else if (i % 2) out.ret(x0, y, larg, alt, { fill: REL_COR.fundo });
+    cx = x0;
+    cols.forEach(([, fr, al], k) => {
+      const v = ajustarTextoPdf(String(l[k] ?? ''), larg * fr - 10, tam);
+      out.txt(al === 'direita' ? cx + larg * fr - 6 : cx + 6, y + alt - 5, v, { tam, neg: negrito(i, k), cor: REL_COR.texto, alinhar: al || 'esquerda' });
+      cx += larg * fr;
+    });
+    y += alt;
+  });
+  out.lin(x0, y, x0 + larg, y, REL_COR.borda, 0.6);
+  return y;
+}
+function comporResumoGeralRel(out, pg, ctx, W, H, { cabecalho, rodape, M }) {
+  cabecalho(pg.continua ? 'Situação geral da obra (continuação)' : 'Situação geral da obra', `Situação em ${ctx.emissao}`);
+  const larg = W - 2 * M; let y = 60;
+  if (!pg.continua) {
+    const t = pg.total;
+    const pc = (v) => formatarPercentual(percentual(v, t.total), { casas: 0 });
+    const cartoes = [
+      ['Elementos no projeto', String(t.total), '', REL_COR.marca],
+      ['Concluídos', String(t.concluidos), pc(t.concluidos), REL_STATUS_COR.concluida],
+      ['Em execução', String(t.execucao), pc(t.execucao), REL_STATUS_COR.execucao],
+      ['Liberados p/ começar', String(t.liberados), '', COR_LIBERADO],
+      ['Pendências', String(t.pendencias), '', t.pendencias ? REL_STATUS_COR.pendencia : REL_STATUS_COR['nao-iniciada']],
+    ];
+    const gap = 10; const cw = (larg - gap * (cartoes.length - 1)) / cartoes.length; const ch = 52;
+    cartoes.forEach(([rot, val, sub, cor], i) => {
+      const x = M + i * (cw + gap);
+      out.ret(x, y, cw, ch, { fill: REL_COR.fundo, stroke: REL_COR.borda, lw: 0.6 });
+      out.ret(x, y, 4, ch, { fill: cor });
+      out.txt(x + 12, y + 16, rot, { tam: 8.5, cor: REL_COR.suave });
+      out.txt(x + 12, y + 40, val, { tam: 20, neg: true, cor: REL_COR.texto });
+      if (sub) out.txt(x + cw - 10, y + 40, sub, { tam: 11, neg: true, cor, alinhar: 'direita' });
+    });
+    y += ch + 22;
+    out.txt(M, y, 'Por local e frente de serviço', { tam: 12, neg: true, cor: REL_COR.marca }); y += 8;
+  }
+  const cols = [['Local', 0.2], ['Frente de serviço', 0.22], ['Total', 0.08, 'direita'], ['Não iniciado', 0.1, 'direita'], ['Em execução', 0.1, 'direita'], ['Concluído', 0.1, 'direita'], ['Pendência', 0.09, 'direita'], ['% concluído', 0.11, 'direita']];
+  const linhas = pg.linhas.map((l) => [l.local, l.frente, l.t.total, l.t.naoIniciados, l.t.execucao, l.t.concluidos, l.t.pendencias, formatarPercentual(percentual(l.t.concluidos, l.t.total), { casas: 0 })]);
+  if (pg.ultima) {
+    const t = pg.total;
+    linhas.push(['Total', '', t.total, t.naoIniciados, t.execucao, t.concluidos, t.pendencias, formatarPercentual(percentual(t.concluidos, t.total), { casas: 0 })]);
+  }
+  const nT = linhas.length;
+  y = tabelaRel(out, M, y, larg, cols, linhas, { negrito: (i, k) => k === 0 || (pg.ultima && i === nT - 1), fundo: (i) => (pg.ultima && i === nT - 1 ? '#e2e8f0' : (i % 2 ? REL_COR.fundo : null)) });
+  out.txt(M, y + 14, 'Concluído: etapa final do elemento registrada (estacas: arrasamento). Em execução: alguma etapa iniciada. Liberado: não iniciado, com os pré-requisitos atendidos.', { tam: 7.5, cor: REL_COR.suave });
+  rodape();
+}
+function comporVista3dRel(out, pg, W, H, { cabecalho, rodape, M }) {
+  cabecalho(`Vista 3D — ${SEGMENTOS[pg.seg].texto}`, 'Cores da situação atual · todas as camadas');
+  const top = 56; const areaW = W - 2 * M; const areaH = H - top - 62;
+  const cv = pg.canvas3d; const k = Math.min(areaW / cv.width, areaH / cv.height);
+  out.img(cv, M + (areaW - cv.width * k) / 2, top, cv.width * k, cv.height * k);
+  let x = M; const y = top + cv.height * k + 16;
+  ORDEM_STATUS.forEach((st) => {
+    const n = pg.lista.filter((e) => statusDe(e) === st).length;
+    out.ret(x, y - 8, 10, 10, { fill: STATUS[st].cor, stroke: STATUS[st].borda, lw: 0.6 });
+    const txt = `${STATUS[st].texto}: ${n}`;
+    out.txt(x + 14, y + 1, txt, { tam: 9, cor: REL_COR.texto });
+    x += 28 + larguraTextoPdf(txt, 9, false);
+  });
+  out.txt(W - M, y + 1, `${pg.lista.length} elemento(s) no local`, { tam: 9, neg: true, cor: REL_COR.texto, alinhar: 'direita' });
+  rodape();
+}
+function comporEstoqueRel(out, pg, ctx, W, H, { cabecalho, rodape, M }) {
+  cabecalho(pg.continua ? 'Estoque de pré-moldados (continuação)' : 'Estoque de pré-moldados', `Posição em ${ctx.emissao}`);
+  const larg = W - 2 * M;
+  const cols = [['Peça', 0.24], ['Tipo', 0.16], ['Previsto', 0.12, 'direita'], ['Recebido', 0.12, 'direita'], ['Montado', 0.12, 'direita'], ['Em estoque', 0.12, 'direita'], ['Falta receber', 0.12, 'direita']];
+  const tot = pg.todas.reduce((t, l) => ({ previsto: t.previsto + l.previsto, recebido: t.recebido + l.recebido, montado: t.montado + l.montado, saldo: t.saldo + l.saldo, falta: t.falta + l.faltaReceber }), { previsto: 0, recebido: 0, montado: 0, saldo: 0, falta: 0 });
+  const linhas = [...pg.linhas.map((l) => [l.peca, l.tipo, l.previsto, l.recebido, l.montado, l.saldo, l.faltaReceber]), ...(pg.ultima ? [['Total', '', tot.previsto, tot.recebido, tot.montado, tot.saldo, tot.falta]] : [])];
+  const n = linhas.length;
+  const y = tabelaRel(out, M, 62, larg, cols, linhas, { negrito: (i, k) => k === 0 || (pg.ultima && i === n - 1), fundo: (i) => (pg.ultima && i === n - 1 ? '#e2e8f0' : (i % 2 ? REL_COR.fundo : null)) });
+  if (pg.ultima) out.txt(M, y + 14, 'Recebido: entradas lançadas no estoque. Montado: peças com a montagem registrada no Campo.', { tam: 7.5, cor: REL_COR.suave });
+  rodape();
+}
+function comporPendenciasRel(out, pg, W, H, { cabecalho, rodape, M }) {
+  cabecalho(pg.continua ? 'Pendências e observações (continuação)' : 'Pendências e observações', `${pg.nPend} pendência(s) · ${pg.total - pg.nPend} observação(ões)`);
+  const larg = W - 2 * M;
+  if (!pg.itens.length) {
+    out.ret(M, 66, larg, 34, { fill: '#dcfce7', stroke: '#86efac', lw: 0.6 });
+    out.txt(M + 12, 88, 'Nenhuma pendência ou observação registrada.', { tam: 11, neg: true, cor: '#166534' });
+    rodape();
+    return;
+  }
+  const cols = [['Elemento', 0.13], ['Local', 0.16], ['Tipo', 0.1], ['Etapa atual', 0.25], ['Descrição', 0.36]];
+  const linhas = pg.itens.map((it) => [it.e.rotulo, textoLocal(it.e), it.tipo, etapaExataRel(it.e), it.texto]);
+  tabelaRel(out, M, 62, larg, cols, linhas, { negrito: (i, k) => k === 0, fundo: (i) => (pg.itens[i].tipo === 'Pendência' ? '#fee2e2' : (i % 2 ? REL_COR.fundo : null)) });
+  rodape();
+}
+
+/** Motor comum (relatorio por blocos e geral): sumario, desenhos, PDF / PowerPoint e a planilha Excel. */
+async function produzirRelatorioPaginas(paginas, { formato, de = '', ate = '', textoEtapas = '', nome, aoProgresso, geral = false }) {
+  // v6.32.0: sumario (logo apos a capa): um item por secao, com as paginas
   {
     const secoesSum = [];
     let ini = null;
     paginas.forEach((p, i) => {
-      if (p.tipo === 'resumo') secoesSum.push({ texto: 'Resumo do relatório', detalhe: `Quadro com a situação de ${p.blocos.length} bloco(s)`, idx: i });
+      if (p.tipo === 'resumo-geral' && !p.continua) secoesSum.push({ texto: 'Situação geral da obra', detalhe: 'Totais por local e frente de serviço', idx: i });
+      if (p.tipo === 'vista3d') secoesSum.push({ texto: `Vista 3D — ${SEGMENTOS[p.seg].texto}`, detalhe: `${p.lista.length} elemento(s) nas cores da situação`, idx: i });
+      if (p.tipo === 'estoque' && !p.continua) secoesSum.push({ texto: 'Estoque de pré-moldados', detalhe: `${p.todas.length} tipo(s) de peça`, idx: i });
+      if (p.tipo === 'resumo') secoesSum.push({ texto: geral ? 'Resumo por bloco' : 'Resumo do relatório', detalhe: `Quadro com a situação de ${p.blocos.length} bloco(s)`, idx: i });
       if (p.tipo === 'planta') { ini = { texto: p.bloco, detalhe: `Planta e ${p.rel.length} elemento(s)`, idx: i, n: p.rel.length }; secoesSum.push(ini); }
+      if (p.tipo === 'pendencias' && !p.continua) secoesSum.push({ texto: 'Pendências e observações', detalhe: `${p.total} registro(s)`, idx: i });
     });
     const nSum = paginasSumario(secoesSum.length, 960, 540);
     const { colunas, linhas } = capacidadeSumario(960, 540); const porPag = colunas * linhas;
@@ -21326,18 +21529,17 @@ async function gerarRelatorioBlocos({ formato, de, ate, etapas, nome, aoProgress
     for (let p = 0; p < nSum; p += 1) sums.push({ tipo: 'sumario', itens: itens.slice(p * porPag, (p + 1) * porPag), primeiro: p * porPag });
     paginas.splice(1, 0, ...sums);
   }
-  const opcoes = opcoesEtapasRelatorio();
-  const textoEtapas = etapas.length ? etapas.map((v) => { const o = opcoes.find((x) => x.valor === v); return o ? (o.completo || o.texto) : v; }).join(' · ') : 'Todas (qualquer etapa executada no período)';
   const { usuario, perfil } = sessao.obter();
   const ctxBase = {
-    nome, de, ate, textoEtapas, emissao: formatarData(new Date(), 'data-hora'), emissor: usuario ? usuario.nome : (NOME_PERFIL[perfil] || '—'),
+    nome, de, ate, textoEtapas, geral, emissao: formatarData(new Date(), 'data-hora'), emissor: usuario ? usuario.nome : (NOME_PERFIL[perfil] || '—'),
     obra: [identidade.titulo, identidade.subtitulo].filter(Boolean).join(' · '), total: paginas.length,
   };
   // desenhos (uma vez; servem ao PDF e ao PowerPoint)
   for (let i = 0; i < paginas.length; i += 1) {
     const pg = paginas[i];
-    if (pg.tipo === 'planta') { pg.canvasPlanta = canvasPlantaBloco(pg.bloco, pg.doBloco, pg.rel); pg.canvasMapa = canvasMapaLocal(pg.doBloco); }
+    if (pg.tipo === 'planta') { pg.canvasPlanta = canvasPlantaBloco(pg.bloco, pg.doBloco, pg.rel, undefined, undefined, { semBolha: pg.ehBloco === false }); pg.canvasMapa = canvasMapaLocal(pg.doBloco); }
     if (pg.tipo === 'elemento') pg.canvasEsquema = canvasEsquemaElemento(pg.e);
+    if (pg.tipo === 'vista3d') pg.canvas3d = canvas3dRelatorio(pg.seg);
     if (aoProgresso) aoProgresso(i + 1, paginas.length);
     await new Promise((r) => { setTimeout(r, 0); });
   }
@@ -21356,13 +21558,17 @@ async function gerarRelatorioBlocos({ formato, de, ate, etapas, nome, aoProgress
   }
   // v6.35.0: planilha Excel junto (uma linha por etapa de cada elemento do relatorio)
   {
-    const cab = ['Bloco', 'Elemento', 'Tipo', 'Local', 'Etapa', 'Início', 'Término', 'Etapa no período', 'Situação do elemento', 'Etapa atual'];
+    const cab = geral
+      ? ['Bloco / grupo', 'Elemento', 'Tipo', 'Local', 'Etapa', 'Início', 'Término', 'Situação do elemento', 'Etapa atual']
+      : ['Bloco', 'Elemento', 'Tipo', 'Local', 'Etapa', 'Início', 'Término', 'Etapa no período', 'Situação do elemento', 'Etapa atual'];
     const linhasX = [cab];
     paginas.filter((p) => p.tipo === 'elemento').forEach(({ bloco, e }) => {
-      const situacao = CATEGORIAS_REL[categoriaRel(e)].texto; const atualTxt = etapaExataRel(e);
-      etapasRelatorio(e, de, ate).forEach((l) => linhasX.push([bloco, e.rotulo, TIPOS[e.tipo].nome, textoLocal(e), l.texto, l.inicio ? { data: l.inicio } : '', l.termino ? { data: l.termino } : '', l.noPeriodo ? 'Sim' : 'Não', situacao, atualTxt]));
+      const situacao = textoCategoriaRel(e); const atualTxt = etapaExataRel(e);
+      etapasRelatorio(e, de, ate).forEach((l) => linhasX.push([bloco, e.rotulo, TIPOS[e.tipo].nome, textoLocal(e), l.texto, l.inicio ? { data: l.inicio } : '', l.termino ? { data: l.termino } : '',
+        ...(geral ? [] : [l.noPeriodo ? 'Sim' : 'Não']), situacao, atualTxt]));
     });
-    arquivos.push({ tipo: 'Excel', blob: montarXlsx(linhasX, { nomePlanilha: 'Etapas por bloco', larguras: [11, 12, 30, 22, 34, 12, 12, 10, 20, 60] }), nome: `${base}.xlsx` });
+    const larguras = geral ? [22, 12, 30, 22, 34, 12, 12, 20, 60] : [11, 12, 30, 22, 34, 12, 12, 10, 20, 60];
+    arquivos.push({ tipo: 'Excel', blob: montarXlsx(linhasX, { nomePlanilha: geral ? 'Etapas por elemento' : 'Etapas por bloco', larguras }), nome: `${base}.xlsx` });
   }
   return { arquivos, paginas: paginas.length, elementos: paginas.filter((p) => p.tipo === 'elemento').length, blocos: paginas.filter((p) => p.tipo === 'planta').length };
 }
@@ -21421,6 +21627,38 @@ function abrirExportarRelatorioBlocos() {
     conteudo: [
       h('p', { class: 'ctc-text-sm ctc-text-muted' }, 'Entram os elementos com bloco preenchido (Banco de dados) e com a etapa escolhida concluída no período. Sem etapa escolhida: tudo o que teve alguma etapa executada no período. Por bloco: planta com o contorno do bloco e uma página por elemento, com o esquema 3D e as datas reais.'),
       h('div', { class: 'ctc-stack', style: 'gap:6px' }, h('strong', {}, 'Etapas (nenhuma marcada = todas)'), selEtapas.elemento),
+      formulario.elemento,
+    ],
+    acoes: [{ texto: 'Cancelar', variante: 'outline' }, { texto: 'Gerar relatório', variante: 'primary', fechar: false, onClick: () => formulario.enviar() }],
+  });
+  modal.abrir();
+}
+/** v6.42.0: janela "Exportar relatório geral": formato e nome (sem periodo: situacao atual). */
+function abrirExportarRelatorioGeral() {
+  const hoje = hojeIso();
+  const formulario = criarFormulario({
+    colunas: 1, semBotoes: true,
+    valores: { formato: 'ambos', nome: `Relatório geral — ${dataTexto(hoje)}` },
+    campos: [
+      { nome: 'formato', rotulo: 'Formato', tipo: 'radio', larguraTotal: true, opcoes: [{ valor: 'pdf', texto: 'PDF' }, { valor: 'pptx', texto: 'PowerPoint' }, { valor: 'ambos', texto: 'Ambos' }] },
+      { nome: 'nome', rotulo: 'Nome do relatório', larguraTotal: true, obrigatorio: true, regras: { maxCaracteres: 120 } },
+    ],
+    onEnviar: async (v) => {
+      const aviso = toast.info('Gerando relatório geral', 'Montando as páginas e os desenhos 3D…');
+      try {
+        const r = await gerarRelatorioGeral({ formato: v.formato, nome: v.nome.trim() });
+        modal.fechar();
+        abrirArquivosRelatorio({ ...r, texto: `${r.blocos} bloco(s) / grupo(s), ${r.elementos} elemento(s) iniciado(s), ${r.paginas} página(s).` });
+      } catch (erro) {
+        console.error(erro);
+        toast.erro('Relatório não gerado', erro.message);
+      } finally { if (aviso && aviso.fechar) aviso.fechar(); }
+    },
+  });
+  const modal = criarModal({
+    titulo: 'Exportar relatório geral', tamanho: 'md', destruirAoFechar: true,
+    conteudo: [
+      h('p', { class: 'ctc-text-sm ctc-text-muted' }, 'Situação atual da obra inteira (todos os locais), sem filtro de período: totais por local e frente, vista 3D de cada local, estoque de pré-moldados, planta de cada bloco (ou do grupo do projeto, para quem está sem bloco) com uma página por elemento iniciado — esquema 3D e datas reais de cada etapa — e as pendências e observações. Vem junto uma planilha Excel com as etapas.'),
       formulario.elemento,
     ],
     acoes: [{ texto: 'Cancelar', variante: 'outline' }, { texto: 'Gerar relatório', variante: 'primary', fechar: false, onClick: () => formulario.enviar() }],
@@ -21563,6 +21801,10 @@ async function testarRelatorios(aoProgresso) {
         return { arquivos: r0.arquivos.map((a) => ({ tipo: a.tipo, blob: a.blob })), paginas: `${r0.paginas} pág.` };
       } catch (erro) { if (/Nenhum elemento com bloco/.test(erro.message)) return { aviso: 'Nenhum elemento com bloco e registro no período.' }; throw erro; }
     } },
+    { rel: 'Geral', fmt: 'PDF + PowerPoint + Excel', fn: async () => {   // v6.42.0
+      const r0 = await gerarRelatorioGeral({ formato: 'ambos', nome: 'Teste' });
+      return { arquivos: r0.arquivos.map((a) => ({ tipo: a.tipo, blob: a.blob })), paginas: `${r0.paginas} pág.` };
+    } },
     ...['pdf', 'pptx'].flatMap((fmt) => [
       { rel: 'Avanço', fmt, fn: () => gerarRelatorioAvanco(segs, fmt) },
       { rel: 'Estoque', fmt, fn: () => gerarRelatorioEstoque(fmt) },
@@ -21643,6 +21885,12 @@ function painelTestarRelatorios() {
 
 function abaRelatoriosBlocos() {
   return h('div', { class: 'ctc-stack' },
+    criarPainel({   // v6.42.0
+      titulo: 'Relatório geral', icone: 'download',
+      conteudo: h('div', { class: 'ctc-stack' },
+        h('p', { class: 'ctc-text-sm ctc-text-muted' }, 'Situação atual da obra inteira, em PDF e/ou PowerPoint (com planilha Excel): totais por local e frente, vista 3D de cada local, estoque de pré-moldados, planta de cada bloco ou grupo e uma página por elemento iniciado com o esquema 3D e as datas reais, e as pendências.'),
+        h('div', { class: 'ctc-cluster' }, criarBotao({ texto: 'Exportar relatório geral', icone: 'relatorio', variante: 'primary', onClick: abrirExportarRelatorioGeral }))),
+    }).elemento,
     criarPainel({
       titulo: 'Relatório por blocos', icone: 'download',
       conteudo: h('div', { class: 'ctc-stack' },
