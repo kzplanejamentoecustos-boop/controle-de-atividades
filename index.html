@@ -8028,7 +8028,7 @@ return { iniciarFirebase, observarLogin, sair, entrar, usuarioAtual, carregarPer
 /* ===== app.js ===== */
 /* =============================================================================
    Controle de Execução em Campo — Laje Estaqueada OTF3 (TECON Salvador) — app.js
-   Versao: 6.42.0
+   Versao: 6.42.1
    Construido sobre o CTC App Base 1.6.0 (CTC App Standard).
 
    6.1.0: tela de entrada, boas-vindas e carregamento no modelo do Controle de Custos
@@ -8288,6 +8288,8 @@ return { iniciarFirebase, observarLogin, sair, entrar, usuarioAtual, carregarPer
           sem bloco: eixo, fundacoes da central, edificacoes...) com uma pagina por elemento iniciado (esquema 3D
           e datas reais) e pendencias / observacoes. Relatorio por blocos e o geral usam o mesmo motor.
           Elementos que nao sao estaca aparecem como "Concluido" (nao "arrasado"); titulo longo e encurtado.
+   6.42.1: Relatorio geral: estoque de pre-moldados so com o real (tipos com peca recebida ou montada:
+          recebido, montado, em estoque), sem as colunas previsto / falta receber; sem movimento, a pagina avisa.
 
    6.0.0: reconstrucao para uso em TABLET no campo, a partir dos projetos das pastas
           "01. CENTRAL DE CONCRETO" e "07. PROJETO EXECUTIVO".
@@ -19338,7 +19340,7 @@ const COR_BLOCO_PDF = { concluida: PDF_CORES.verde, execucao: '#facc15', 'nao-in
    v6.35.0: AVISO DE VERSAO NOVA — no site publicado, confere a versao do index.html (a cada 10 min e ao
    voltar para a aba); se houver uma mais nova, mostra a faixa com o botao Atualizar.
    ========================================================================== */
-const VERSAO_APP = '6.42.0';
+const VERSAO_APP = '6.42.1';
 function versaoMaior(a, b) {
   const pa = String(a).split('.').map(Number); const pb = String(b).split('.').map(Number);
   for (let i = 0; i < 3; i += 1) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0); }
@@ -21373,8 +21375,10 @@ function paginasRelatorioGeral(locais = Object.keys(SEGMENTOS)) {   // v6.42.0: 
   // vista 3D de cada local
   ordemSeg.forEach((seg) => { const lista = elementos.filter((e) => e.seg === seg); if (lista.length) paginas.push({ tipo: 'vista3d', seg, lista }); });
   // estoque de pre-moldados
-  const estoque = ordemSeg.includes('01') ? resumoEstoquePM() : [];   // pre-moldados sao da laje estaqueada
+  // pre-moldados sao da laje estaqueada; v6.42.1: so o REAL (tipos com peca recebida ou montada), sem o previsto
+  const estoque = ordemSeg.includes('01') ? resumoEstoquePM().filter((l) => l.recebido > 0 || l.montado > 0) : [];
   const porPagE = 26;
+  if (ordemSeg.includes('01') && !estoque.length) paginas.push({ tipo: 'estoque', linhas: [], todas: [], continua: false, ultima: true });
   for (let i = 0; i < estoque.length; i += porPagE) paginas.push({ tipo: 'estoque', linhas: estoque.slice(i, i + porPagE), todas: estoque, continua: i > 0, ultima: i + porPagE >= estoque.length });
   // grupos (blocos primeiro) com os elementos iniciados
   const iniciados = elementos.filter(iniciadoRel);
@@ -21487,12 +21491,18 @@ function comporVista3dRel(out, pg, W, H, { cabecalho, rodape, M }) {
 function comporEstoqueRel(out, pg, ctx, W, H, { cabecalho, rodape, M }) {
   cabecalho(pg.continua ? 'Estoque de pré-moldados (continuação)' : 'Estoque de pré-moldados', `Posição em ${ctx.emissao}`);
   const larg = W - 2 * M;
-  const cols = [['Peça', 0.24], ['Tipo', 0.16], ['Previsto', 0.12, 'direita'], ['Recebido', 0.12, 'direita'], ['Montado', 0.12, 'direita'], ['Em estoque', 0.12, 'direita'], ['Falta receber', 0.12, 'direita']];
-  const tot = pg.todas.reduce((t, l) => ({ previsto: t.previsto + l.previsto, recebido: t.recebido + l.recebido, montado: t.montado + l.montado, saldo: t.saldo + l.saldo, falta: t.falta + l.faltaReceber }), { previsto: 0, recebido: 0, montado: 0, saldo: 0, falta: 0 });
-  const linhas = [...pg.linhas.map((l) => [l.peca, l.tipo, l.previsto, l.recebido, l.montado, l.saldo, l.faltaReceber]), ...(pg.ultima ? [['Total', '', tot.previsto, tot.recebido, tot.montado, tot.saldo, tot.falta]] : [])];
+  if (!pg.todas.length) {
+    out.ret(M, 66, larg, 34, { fill: REL_COR.fundo, stroke: REL_COR.borda, lw: 0.6 });
+    out.txt(M + 12, 88, 'Nenhuma peça pré-moldada recebida ou montada até o momento.', { tam: 11, neg: true, cor: REL_COR.texto });
+    rodape();
+    return;
+  }
+  const cols = [['Peça', 0.3], ['Tipo', 0.22], ['Recebido', 0.16, 'direita'], ['Montado', 0.16, 'direita'], ['Em estoque', 0.16, 'direita']];
+  const tot = pg.todas.reduce((t, l) => ({ recebido: t.recebido + l.recebido, montado: t.montado + l.montado, saldo: t.saldo + l.saldo }), { recebido: 0, montado: 0, saldo: 0 });
+  const linhas = [...pg.linhas.map((l) => [l.peca, l.tipo, l.recebido, l.montado, l.saldo]), ...(pg.ultima ? [['Total', '', tot.recebido, tot.montado, tot.saldo]] : [])];
   const n = linhas.length;
   const y = tabelaRel(out, M, 62, larg, cols, linhas, { negrito: (i, k) => k === 0 || (pg.ultima && i === n - 1), fundo: (i) => (pg.ultima && i === n - 1 ? '#e2e8f0' : (i % 2 ? REL_COR.fundo : null)) });
-  if (pg.ultima) out.txt(M, y + 14, 'Recebido: entradas lançadas no estoque. Montado: peças com a montagem registrada no Campo.', { tam: 7.5, cor: REL_COR.suave });
+  if (pg.ultima) out.txt(M, y + 14, 'Só o real: tipos com peça recebida ou montada. Recebido: entradas lançadas em Estoque de pré-moldados. Montado: montagem registrada no Campo.', { tam: 7.5, cor: REL_COR.suave });
   rodape();
 }
 function comporPendenciasRel(out, pg, W, H, { cabecalho, rodape, M }) {
@@ -21519,7 +21529,7 @@ async function produzirRelatorioPaginas(paginas, { formato, de = '', ate = '', t
     paginas.forEach((p, i) => {
       if (p.tipo === 'resumo-geral' && !p.continua) secoesSum.push({ texto: 'Situação geral da obra', detalhe: 'Totais por local e frente de serviço', idx: i });
       if (p.tipo === 'vista3d') secoesSum.push({ texto: `Vista 3D — ${SEGMENTOS[p.seg].texto}`, detalhe: `${p.lista.length} elemento(s) nas cores da situação`, idx: i });
-      if (p.tipo === 'estoque' && !p.continua) secoesSum.push({ texto: 'Estoque de pré-moldados', detalhe: `${p.todas.length} tipo(s) de peça`, idx: i });
+      if (p.tipo === 'estoque' && !p.continua) secoesSum.push({ texto: 'Estoque de pré-moldados', detalhe: p.todas.length ? `${p.todas.length} tipo(s) de peça com movimento` : 'Nenhuma peça recebida', idx: i });
       if (p.tipo === 'resumo') secoesSum.push({ texto: geral ? 'Resumo por bloco' : 'Resumo do relatório', detalhe: `Quadro com a situação de ${p.blocos.length} bloco(s)`, idx: i });
       if (p.tipo === 'planta') { ini = { texto: p.bloco, detalhe: `Planta e ${p.rel.length} elemento(s)`, idx: i, n: p.rel.length }; secoesSum.push(ini); }
       if (p.tipo === 'pendencias' && !p.continua) secoesSum.push({ texto: 'Pendências e observações', detalhe: `${p.total} registro(s)`, idx: i });
@@ -22580,7 +22590,7 @@ function abrirAplicativo({ perfil, usuario, base, nomeArquivo }) {
         },
         { titulo: 'Sistema', itens: [{ id: 'painel-sessao', texto: perfil === 'visualizador' ? 'Sessão (Visualizador)' : `${NOME_PERFIL[perfil] || 'Controlador'} (salvar e ferramentas)`, icone: 'usuario' }, ...(['controlador', 'administrador'].includes(perfil) ? [{ id: 'avisos', texto: 'E-mails de aviso', icone: 'email' }] : []), { id: 'sincronizacao', texto: 'Sincronização', icone: 'sinc' }, { id: 'privacidade', texto: 'Privacidade e Termos', icone: 'escudo' }] },
       ],
-      rodape: apontador ? 'Modo apontador · Controle de Campo v6.42.0' : 'Controle de Execução em Campo v6.42.0',
+      rodape: apontador ? 'Modo apontador · Controle de Campo v6.42.1' : 'Controle de Execução em Campo v6.42.1',
     },
     paginas: {
       campo: { titulo: '', nomeCurto: 'Campo', caminho: [], render: paginaCampo },
