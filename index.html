@@ -2024,6 +2024,58 @@ img { max-width: 100%; display: block; }
 .ctc-entrada__portal-btn { flex: none; padding: 6px 12px; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; font: inherit; font-size: 12px;
   font-weight: 600; color: #1e293b; cursor: pointer; }
 .ctc-entrada__portal-btn:hover { border-color: #1e3a5f; }
+
+/* v6.43.0: entrada no modelo do Controle de Custos */
+.ctc-ld2 .ctc-entrada__sub, .ctc-ld2 .ctc-entrada__rodape { display: none; }
+.ctc-ld2-titulo { text-align: center; margin: 10px 0 14px; }
+.ctc-ld2-cards { display: flex; flex-direction: column; gap: 10px; }
+.ctc-ld2-card { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; padding: 14px 16px; cursor: pointer; font: inherit; color: inherit; transition: border-color .15s, background .15s; }
+.ctc-ld2-card:hover { border-color: #1e3a5f; background: #f8fafc; }
+.ctc-ld2-ic { width: 46px; height: 46px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex: none; background: #1e3a5f; color: #fac775; }
+.ctc-ld2-ic svg { width: 24px; height: 24px; }
+.ctc-ld2-novo .ctc-ld2-ic { background: #0f766e; color: #fff; }
+.ctc-ld2-txt b { display: block; font-size: 14.5px; color: #0f172a; }
+.ctc-ld2-txt small { color: #64748b; font-size: 12px; }
+.ctc-ld2-seta { margin-left: auto; color: #94a3b8; font-size: 18px; }
+.ctc-ld2-card.is-ok { border: 2px solid #3b6d11; background: #f3f9ec; }
+.ctc-ld2-card.is-ok .ctc-ld2-ic { background: #3b6d11; color: #fff; }
+.ctc-ld2-carregada { text-align: center; margin-top: 10px; font-size: 12.5px; color: #475569; }
+.ctc-ld2 > .ctc-link--danger { display: block; margin: 4px auto 0; text-align: center; }
+.ctc-ld2 .ctc-ld-entrar { margin-top: 14px; }
+.ctc-ld2 .ctc-entrada__portal { margin-top: 12px; }
+.ctc-ld2-opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ctc-ld2-opc { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; padding: 18px 8px 14px; cursor: pointer; font: inherit; text-align: center; }
+.ctc-ld2-opc:hover { border-color: #1e3a5f; background: #f8fafc; }
+.ctc-ld2-opc b { font-size: 13.5px; color: #0f172a; } .ctc-ld2-opc small { font-size: 11px; color: #64748b; }
+.ctc-ld2-opc__ic { width: 48px; height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+.ctc-ld2-opc__ic svg { width: 26px; height: 26px; }
+.ctc-ld2-pfs { display: flex; flex-direction: column; gap: 8px; }
+.ctc-ld2-pf { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; padding: 12px 14px; cursor: pointer; font: inherit; }
+.ctc-ld2-pf:hover { border-color: #1e3a5f; background: #f8fafc; }
+.ctc-ld2-pf b { display: block; font-size: 14px; color: #0f172a; } .ctc-ld2-pf small { color: #64748b; font-size: 12px; }
+.ctc-ld2-pf__ic { width: 38px; height: 38px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex: none; }
+.ctc-ld2-pf[disabled] { opacity: .45; cursor: not-allowed; }
+@media (max-width: 380px) { .ctc-ld2-opcoes { grid-template-columns: 1fr; } }
+.ctc-ld2-logo { overflow: hidden; }
+.ctc-ld2-logo img { height: 78px; max-height: none; width: auto; clip-path: inset(0 0 23% 0); margin: 0 auto -18px; }
+.ctc-dlg2 { position: fixed; inset: 0; z-index: 100001; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15,23,42,.35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.ctc-dlg2__card { width: min(440px, 100%); background: rgba(248,250,252,.97); border-radius: 18px; padding: 22px 24px 18px; box-shadow: 0 20px 50px rgba(15,23,42,.35); }
+.ctc-dlg2__txt { margin: 8px 0 16px; font-size: 15px; font-weight: 700; color: #0f172a; line-height: 1.35; }
+.ctc-dlg2__bts { display: flex; justify-content: flex-end; gap: 8px; }
+.ctc-dlg2__cancelar, .ctc-dlg2__ok { border-radius: 999px; padding: 9px 18px; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+.ctc-dlg2__cancelar { border: 2px solid #93c5fd; background: #f1f5f9; color: #1e293b; }
+.ctc-dlg2__ok { border: 0; background: #dc2626; color: #fff; }
+.ctc-dlg2__ok:hover { background: #b91c1c; }
+.ctc-modal .ctc-vers__acoes .ctc-btn--primary:not(.ctc-btn--icon), .ctc-modal .ctc-vers__acoes .ctc-btn--primary:not(.ctc-btn--icon):not(:disabled):hover { background: #1e3a5f; border-color: #1e3a5f; color: #fff; border-radius: 6px; }
+.ctc-vers__acoes .ctc-btn--primary svg { color: #fdb913; }
+/* versoes da nuvem em cartoes */
+.ctc-vers__lista { display: flex; flex-direction: column; gap: 8px; max-height: 55vh; overflow: auto; padding-right: 4px; }
+.ctc-vers__grupo { font-size: 12.5px; color: #0f766e; padding: 4px 2px 6px; border-bottom: 2px solid #ccfbf1; margin-bottom: 2px; }
+.ctc-vers__item { display: flex; align-items: center; gap: 12px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; background: #fff; }
+.ctc-vers__txt { flex: 1; min-width: 0; }
+.ctc-vers__txt b { display: block; font-size: 14px; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctc-vers__txt small { font-size: 11.5px; color: #64748b; }
+.ctc-vers__acoes { display: flex; gap: 6px; flex: none; }
 /* v6.37.0: entrada com cartoes lado a lado (Importar / Projeto novo), perfil segmentado e botao Entrar */
 .ctc-ld-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .ctc-ld-imp.ctc-ld-acao { margin: 0; flex-direction: column; justify-content: flex-start; gap: 8px; padding: 18px 10px 16px; border: 1.5px solid #e2e8f0; text-align: center; }
@@ -6405,6 +6457,7 @@ function criarTelaEntrada({
     try { return Boolean(await onLoginPortal()); } catch (erro) { toast.aviso('Login KZ', erro.message); return false; }
   }
   let nomeArquivo = null;
+  let origemBase = null;   // v6.43.0: 'nuvem' | 'json' | 'novo'
   let importada = false;
   let pendenteExportar = false;
 
@@ -6417,6 +6470,7 @@ function criarTelaEntrada({
       if (pendenteExportar && !(await confirmar({ titulo: 'Remover a base?', mensagem: 'Há controladores cadastrados que ainda não foram exportados.', textoConfirmar: 'Remover', perigo: true }))) return;
       base = baseInicial ? validarBase(JSON.parse(JSON.stringify(baseInicial)), { formato }).base : null;
       nomeArquivo = null;
+      origemBase = null;
       importada = false;
       pendenteExportar = false;
       atualizarStatus();
@@ -6428,7 +6482,7 @@ function criarTelaEntrada({
   function atualizarMarca() {
     const identidade = base?.identidade || {};
     const logoAtual = identidade.logo || logo;
-    elLogoEntrada.replaceChildren(conteudoLogo(logoAtual));
+    elLogoEntrada.replaceChildren(conteudoLogo(logoDaEntrada() || logoAtual));
     elLogoEntrada.classList.toggle('ctc-hidden', !logoAtual);
     elTituloEntrada.textContent = identidade.titulo || titulo;
   }
@@ -6443,6 +6497,7 @@ function criarTelaEntrada({
     status.textContent = texto;
     status.classList.toggle('is-loaded', importada);
     linkRemover.classList.toggle('ctc-hidden', !importada && !pendenteExportar);
+    if (typeof atualizarCartoesLd === 'function') atualizarCartoesLd();   // v6.43.0
   }
 
   /** Base importada que traz configuracao de nuvem: passa a usa-la neste navegador. */
@@ -6460,14 +6515,36 @@ function criarTelaEntrada({
     return confirmar({ titulo: 'Substituir a base?', mensagem: 'Há controladores cadastrados que ainda não foram exportados.', textoConfirmar: 'Substituir', perigo: true });
   }
 
-  const logoDaEntrada = () => (base?.identidade || {}).logo || logo;
+  // v6.43.0: logo do consorcio na entrada, no carregamento e nas boas-vindas (modelo do Controle de Custos)
+  const LOGO_CONSORCIO = (typeof MODELO_CAPA !== 'undefined' && MODELO_CAPA.logo) || null;
+  /** v6.43.0: confirmacao no estilo do Controle de Custos (cartao claro com aviso, Cancelar / Sim, continuar). */
+  function confirmarAvisoLd(texto, textoOk = 'Sim, continuar') {
+    return new Promise((resolver) => {
+      const fim = (v) => { fundo.remove(); document.removeEventListener('keydown', tecla, true); resolver(v); };
+      const tecla = (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); fim(false); } };
+      const ic = h('span', { class: 'ctc-dlg2__ic', 'aria-hidden': 'true' });
+      ic.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M12 2.8 22.4 21H1.6z" fill="#f59e0b" stroke="#b45309" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 9v6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="18" r="1.4" fill="#fff"/></svg>';
+      const bCancelar = h('button', { type: 'button', class: 'ctc-dlg2__cancelar', onClick: () => fim(false) }, 'Cancelar');
+      const fundo = h('div', { class: 'ctc-dlg2', role: 'alertdialog', 'aria-modal': 'true' },
+        h('div', { class: 'ctc-dlg2__card' }, ic, h('p', { class: 'ctc-dlg2__txt' }, texto),
+          h('div', { class: 'ctc-dlg2__bts' }, bCancelar, h('button', { type: 'button', class: 'ctc-dlg2__ok', onClick: () => fim(true) }, textoOk))));
+      document.addEventListener('keydown', tecla, true);
+      document.body.append(fundo);
+      setTimeout(() => bCancelar.focus(), 30);
+    });
+  }
+  const logoDaEntrada = () => LOGO_CONSORCIO || (base?.identidade || {}).logo || logo;
 
   function abrirVersaoSalva() {
     abrirListaVersoes({
       armazenamento,
-      titulo: 'Abrir versão salva',
-      textoAcao: 'Abrir',
+      titulo: '☁️ Abrir versão (nuvem)',
+      textoAcao: 'Carregar',
+      cartoes: true,
+      texto: 'Escolha uma versão salva na nuvem para carregar. Isso vai substituir os dados atuais desta tela.',
       onEscolher: async (versao) => {
+        // v6.43.0: confirmacao antes de carregar (modelo do Controle de Custos)
+        if (!(await confirmarAvisoLd(`Carregar a versão "${versao.nome}"? Isso vai substituir os dados atuais desta tela.`))) return false;
         if (!(await podeSubstituirBase())) return false;
         const car = mostrarCarregamento('nuvem', versao.nome, { logo: logoDaEntrada(), rodape: subtitulo });
         let registro;
@@ -6487,6 +6564,7 @@ function criarTelaEntrada({
         car.fim(true);
         base = resultado.base;
         nomeArquivo = `Nuvem: ${registro.nome}`;
+        origemBase = 'nuvem';
         importada = true;
         pendenteExportar = false;
         atualizarStatus();
@@ -6511,6 +6589,7 @@ function criarTelaEntrada({
       }
       base = resultado.base;
       nomeArquivo = arquivo.name;
+      origemBase = 'json';
       importada = true;
       await adotarNuvemDaBase(base);
       pendenteExportar = false;
@@ -6858,6 +6937,7 @@ function criarTelaEntrada({
     const nova = typeof criarBaseNova === 'function' ? criarBaseNova() : criarBaseVazia(formato);
     base = validarBase({ ...nova, formato }, { formato }).base;
     nomeArquivo = 'Novo controle (ainda não salvo)';
+    origemBase = 'novo';
     importada = true;
     pendenteExportar = false;
     atualizarStatus();
@@ -6904,64 +6984,100 @@ function criarTelaEntrada({
     h('span', { class: 'ctc-ld-imp__txt' }, h('b', {}, 'Projeto novo'), h('span', {}, 'Controle em branco')),
     h('span', { class: 'ctc-ld-imp__seta', 'aria-hidden': 'true' }, '➜'));
 
-  // v6.37.0: perfil escolhido no botao segmentado; o botao Entrar abre o perfil escolhido
+  /* ---- v6.43.0: entrada no modelo do Controle de Custos ----
+   * Cartoes "Base de dados" (janela Nuvem / JSON) e "Novo projeto"; Entrar pede o login do Portal KZ e abre
+   * "Como voce vai acessar?" com os perfis (o que o Portal nao libera fica apagado).
+   */
+  const SVG_BASE = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>';
+  const subBase = h('small', {}, armazenamento ? 'Abrir da nuvem ou de um arquivo JSON' : 'Abrir um arquivo JSON');
+  const botaoBase = h('button', { type: 'button', class: 'ctc-ld2-card ctc-ld2-base', title: 'Abrir a base da obra (nuvem ou arquivo JSON)', onClick: () => abrirJanelaBase() },
+    icoLd('ctc-ld2-ic', SVG_BASE), h('span', { class: 'ctc-ld2-txt' }, h('b', {}, 'Base de dados'), subBase), h('span', { class: 'ctc-ld2-seta', 'aria-hidden': 'true' }, '›'));
+  const subNovo = h('small', {}, 'Criar uma obra em branco');
+  const botaoNovo = h('button', { type: 'button', class: 'ctc-ld2-card ctc-ld2-novo', title: 'Criar uma obra em branco', onClick: iniciarControle },
+    icoLd('ctc-ld2-ic', SVG_LD.novo), h('span', { class: 'ctc-ld2-txt' }, h('b', {}, 'Novo projeto'), subNovo), h('span', { class: 'ctc-ld2-seta', 'aria-hidden': 'true' }, '›'));
+  const elCarregada = h('div', { class: 'ctc-ld2-carregada', role: 'status', hidden: true });
+
+  function abrirJanelaBase() {
+    const opc = (svg, fundo, cor, t, s, fn) => h('button', { type: 'button', class: 'ctc-ld2-opc', onClick: () => { jan.fechar(); fn(); } },
+      icoLd('ctc-ld2-opc__ic', svg, `background:${fundo};color:${cor}`), h('b', {}, t), h('small', {}, s));
+    const jan = criarModal({
+      titulo: 'Base de dados', tamanho: 'sm', destruirAoFechar: true,
+      conteudo: [
+        h('p', { class: 'ctc-text-sm ctc-text-muted' }, 'De onde você quer abrir a base da obra?'),
+        h('div', { class: 'ctc-ld2-opcoes' },
+          armazenamento ? opc(SVG_LD.nuvem, '#e0f2fe', '#0369a1', 'Base na nuvem', 'Última versão salva da obra', abrirVersaoSalva) : null,
+          opc(SVG_LD.json, '#fef3c7', '#b45309', 'Arquivo JSON', 'Arquivo salvo no computador', () => entrada.click())),
+      ],
+    });
+    jan.abrir();
+  }
+
+  function atualizarCartoesLd() {
+    const ok = importada && Boolean(base);
+    botaoBase.classList.toggle('is-ok', ok);
+    subBase.textContent = ok
+      ? `${({ nuvem: 'Base da nuvem carregada', json: 'Arquivo JSON carregado', novo: 'Projeto novo criado' })[origemBase] || 'Base carregada'} · clique para trocar`
+      : (armazenamento ? 'Abrir da nuvem ou de um arquivo JSON' : 'Abrir um arquivo JSON');
+    elCarregada.hidden = !ok;
+    elCarregada.replaceChildren(ok ? h('span', {}, '✅ ', h('b', {}, String(nomeArquivo || '').replace(/^Nuvem:\s*/, ''))) : '');
+    subNovo.textContent = acessoPortal || !onLoginPortal ? 'Criar uma obra em branco' : 'Criar uma obra em branco (senha do admin.)';
+  }
+
   const PERFIS_LD = [
-    { chave: 'visualizador', titulo: 'Visualizador', dica: 'Consulta (somente leitura)', entrar: entrarVisualizador },
-    { chave: 'apontamento', titulo: 'Apontamento', dica: 'Registra as etapas em campo; não desfaz nem altera datas já salvas', entrar: entrarApontamento },
-    { chave: 'controlador', titulo: 'Controlador', dica: 'Pode tudo: registra, desfaz e corrige datas', entrar: entrarControlador },
+    { chave: 'visualizador', titulo: 'Visualizador', sub: 'Só leitura', minimo: 'leitor', fundo: '#E6F1FB', cor: '#185FA5', svg: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', entrar: () => entrarVisualizador() },
+    { chave: 'apontamento', titulo: 'Apontamento', sub: 'Registra as etapas em campo', minimo: 'editor', fundo: '#FAEEDA', cor: '#854F0B', svg: '<path d="M3 18h18"/><path d="M4 18v-2a8 8 0 0 1 16 0v2"/><path d="M10 8V5h4v3"/><path d="M12 8v4"/>', entrar: () => entrarApontamento() },
+    { chave: 'controlador', titulo: 'Controlador', sub: 'Edição completa: registra, desfaz e corrige datas', minimo: 'admin', fundo: '#EEEDFE', cor: '#534AB7', svg: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', entrar: () => entrarControlador() },
   ];
-  let perfilLd = PERFIS_LD[0];
-  const botoesPerfil = PERFIS_LD.map((p) => h('button', {
-    type: 'button', class: 'ctc-ld-perfil', title: p.dica, 'aria-pressed': 'false',
-    onClick: () => escolherPerfilLd(p),
-  }, p.titulo));
-  const seletorPerfil = h('div', { class: 'ctc-ld-perfis', role: 'group', 'aria-label': 'Acessar como' }, ...botoesPerfil);
-  function escolherPerfilLd(p) {
-    perfilLd = p;
-    botoesPerfil.forEach((b, i) => { const ativo = PERFIS_LD[i] === p; b.classList.toggle('is-active', ativo); b.setAttribute('aria-pressed', String(ativo)); });
+  function abrirJanelaPerfil() {
+    const quem = acessoPortal ? `${acessoPortal.nome}${acessoPortal.sigla ? ` · obra ${acessoPortal.sigla}` : ''}` : '';
+    const linhas = PERFIS_LD.map((p) => {
+      const pode = !acessoPortal || portalPermite(p.minimo);
+      const ic = h('span', { class: 'ctc-ld2-pf__ic', style: `background:${p.fundo};color:${p.cor}` });
+      ic.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p.svg}</svg>`;
+      return h('button', {
+        type: 'button', class: 'ctc-ld2-pf', disabled: !pode, title: pode ? p.sub : 'Seu acesso no Portal KZ não libera este perfil',
+        onClick: () => { if (!pode) return; jan.fechar(); p.entrar(); },
+      }, ic, h('span', {}, h('b', {}, p.titulo), h('small', {}, p.sub + (pode ? '' : ' · não liberado no seu acesso'))));
+    });
+    const jan = criarModal({
+      titulo: 'Como você vai acessar?', tamanho: 'sm', destruirAoFechar: true,
+      conteudo: [quem ? h('p', { class: 'ctc-text-sm ctc-text-muted' }, 'Conectado pelo Portal KZ: ', h('b', {}, quem)) : null, h('div', { class: 'ctc-ld2-pfs' }, ...linhas)],
+    });
+    jan.abrir();
   }
-  escolherPerfilLd(perfilLd);
-  const botaoEntrar = h('button', { type: 'button', class: 'ctc-ld-entrar', onClick: () => perfilLd.entrar() }, 'Entrar');
+  async function clicarEntrar() {
+    if (!base) { toast.aviso('Abra a base da obra', 'Use o cartão "Base de dados" antes de entrar.'); return; }
+    // pede o login do Portal KZ (como no Controle de Custos); se a pessoa cancelar, seguem os controladores da base
+    if (onLoginPortal && !acessoPortal) await loginPortal();
+    abrirJanelaPerfil();
+  }
+  const botaoEntrar = h('button', { type: 'button', class: 'ctc-ld-entrar', title: 'Entrar com o login do Portal KZ', onClick: clicarEntrar }, 'Entrar');
 
-  const elPortal = h('div', { class: 'ctc-entrada__portal', hidden: !onLoginPortal });
+  const elPortal = h('div', { class: 'ctc-entrada__portal', hidden: true });
   function atualizarPortal() {
-    if (acessoPortal) {
-      elPortal.hidden = false;
-      elPortal.classList.add('is-conectado');
-      elPortal.replaceChildren(h('span', {}, '✅ Conectado: ', h('b', {}, acessoPortal.nome),
-        ` · ${NOME_PAPEL_PORTAL[acessoPortal.papel] || acessoPortal.papel} · obra ${acessoPortal.sigla}`));
-    } else {
-      elPortal.hidden = !onLoginPortal;
-      elPortal.classList.remove('is-conectado');
-      elPortal.replaceChildren(h('span', {}, '🔑 Tem login do Portal KZ? Entre com ele e use a senha do painel.'),
-        h('button', { type: 'button', class: 'ctc-entrada__portal-btn', onClick: () => loginPortal() }, 'Entrar com o painel'));
-    }
-    const sub = botaoProjetoNovo.querySelector('.ctc-ld-imp__txt span');
-    if (sub) sub.textContent = acessoPortal ? 'Controle em branco' : 'Em branco (senha do admin.)';
+    elPortal.hidden = !acessoPortal;
+    elPortal.classList.toggle('is-conectado', Boolean(acessoPortal));
+    elPortal.replaceChildren(acessoPortal ? h('span', {}, '✅ Conectado: ', h('b', {}, acessoPortal.nome),
+      ` · ${NOME_PAPEL_PORTAL[acessoPortal.papel] || acessoPortal.papel} · obra ${acessoPortal.sigla}`) : '');
+    atualizarCartoesLd();
   }
 
-  elLogoEntrada.className = 'ctc-landing__logo ctc-entrada__logo';
-  elTituloEntrada.className = 'ctc-entrada__titulo';
+  elLogoEntrada.className = 'ctc-landing__logo ctc-entrada__logo ctc-ld2-logo';
+  elTituloEntrada.className = 'ctc-entrada__titulo ctc-ld2-titulo';
 
   const elemento = h('div', { class: 'ctc-landing' },
-    h('div', { class: 'ctc-landing__card ctc-entrada' },
+    h('div', { class: 'ctc-landing__card ctc-entrada ctc-ld2' },
       elLogoEntrada,
       elTituloEntrada,
-      h('p', { class: 'ctc-entrada__sub' }, subtitulo),
-      // v6.37.0: Importar e Projeto novo em cartoes lado a lado; perfil em botao segmentado + Entrar
-      h('div', { class: 'ctc-ld-acoes' }, botaoImportar, botaoProjetoNovo),
-      opcoesImportar,
-      status,
+      h('div', { class: 'ctc-ld2-cards' }, botaoBase, botaoNovo),
+      elCarregada,
       linkRemover,
       entrada,
-      h('span', { class: 'ctc-entrada__rotulo ctc-ld-rotulo-perfil' }, 'Acessar como'),
-      seletorPerfil,
       botaoEntrar,
       elPortal,
       h('div', { class: 'ctc-entrada__links' },
         h('button', { type: 'button', onClick: () => abrirPrivacidade({ aba: 0 }) }, 'Privacidade'), ' · ',
-        h('button', { type: 'button', onClick: () => abrirPrivacidade({ aba: 1 }) }, 'Termos de Uso')),
-      rodape ? h('div', { class: 'ctc-entrada__rodape' }, rodape) : null));
+        h('button', { type: 'button', onClick: () => abrirPrivacidade({ aba: 1 }) }, 'Termos de Uso'))));
   atualizarPortal();
 
   atualizarStatus();
@@ -6990,6 +7106,7 @@ function criarTelaEntrada({
       if (!resultado.valida) return false;
       base = resultado.base;
       nomeArquivo = novoNome;
+      origemBase = novoNome ? (/^Nuvem:/.test(String(novoNome)) ? 'nuvem' : 'json') : null;   // v6.43.0
       importada = Boolean(novoNome);
       atualizarStatus();
       return true;
@@ -7105,7 +7222,7 @@ function solicitarCredenciais({
  *                       onEscolher: async (versao) => true | false })   // false mantem a lista aberta
  */
 async function abrirListaVersoes({
-  armazenamento, titulo = 'Versões salvas', textoAcao = 'Abrir', varianteAcao = 'primary', onEscolher,
+  armazenamento, titulo = 'Versões salvas', textoAcao = 'Abrir', varianteAcao = 'primary', onEscolher, cartoes = false, texto,
 } = {}) {
   let versoes;
   try {
@@ -7115,6 +7232,47 @@ async function abrirListaVersoes({
     return null;
   }
   let modal = null;
+  if (cartoes) {   // v6.43.0: lista em cartoes (modelo do Controle de Custos): nome, data, renomear e Carregar
+    const lista = h('div', { class: 'ctc-vers__lista' });
+    const desenhar = () => {
+      const ord = [...versoes].sort((a, b) => String(b.salvoEm || '').localeCompare(String(a.salvoEm || '')));
+      lista.replaceChildren(
+        armazenamento.descricao ? h('div', { class: 'ctc-vers__grupo' }, '📁 ', h('b', {}, armazenamento.descricao)) : null,
+        ...(ord.length ? ord.map((v) => {
+          const botao = criarBotao({ texto: textoAcao, icone: 'download', variante: 'primary', tamanho: 'sm' });
+          botao.addEventListener('click', async () => {
+            const fechar = await comCarregamento(botao, () => onEscolher(v));
+            if (fechar !== false) modal.fechar();
+          });
+          const lapis = typeof armazenamento.renomear === 'function' ? criarBotao({
+            icone: 'editar', variante: 'outline', tamanho: 'sm', titulo: 'Renomear esta versão',
+            onClick: () => {
+              const form = criarFormulario({
+                colunas: 1, semBotoes: true, valores: { nome: v.nome },
+                campos: [{ nome: 'nome', rotulo: 'Novo nome', obrigatorio: true, regras: { maxCaracteres: 80 } }],
+                onEnviar: async ({ nome }) => {
+                  try { await armazenamento.renomear(v.id, nome.trim()); v.nome = nome.trim(); desenhar(); jan.fechar(); toast.sucesso('Versão renomeada', v.nome); } catch (erro) { toast.erro('Não foi possível renomear', erro.message); }
+                },
+              });
+              const jan = criarModal({ titulo: 'Renomear versão', tamanho: 'sm', destruirAoFechar: true, conteudo: form.elemento,
+                acoes: [{ texto: 'Cancelar', variante: 'outline' }, { texto: 'Salvar', variante: 'primary', fechar: false, onClick: () => form.enviar() }] });
+              jan.abrir();
+            },
+          }) : null;
+          return h('div', { class: 'ctc-vers__item' },
+            h('div', { class: 'ctc-vers__txt' }, h('b', {}, v.nome || '(sem nome)'), h('small', {}, [formatarData(v.salvoEm, 'data-hora'), v.autor].filter(Boolean).join(' · '))),
+            h('div', { class: 'ctc-vers__acoes' }, lapis, botao));
+        }) : [h('p', { class: 'ctc-text-sm ctc-text-muted' }, 'Nenhuma versão salva ainda. Use "Salvar na nuvem" no painel do Controlador para criar a primeira.')]));
+    };
+    desenhar();
+    modal = criarModal({
+      titulo, tamanho: 'md', destruirAoFechar: true,
+      conteudo: [h('p', { class: 'ctc-text-sm ctc-text-muted' }, texto || 'Escolha uma versão salva para carregar.'), lista],
+      acoes: [{ texto: 'Fechar', variante: 'outline' }],
+    });
+    modal.abrir();
+    return modal;
+  }
   const tabela = criarTabela({
     dados: versoes,
     compacta: true,
@@ -8028,7 +8186,7 @@ return { iniciarFirebase, observarLogin, sair, entrar, usuarioAtual, carregarPer
 /* ===== app.js ===== */
 /* =============================================================================
    Controle de Execução em Campo — Laje Estaqueada OTF3 (TECON Salvador) — app.js
-   Versao: 6.42.1
+   Versao: 6.43.0
    Construido sobre o CTC App Base 1.6.0 (CTC App Standard).
 
    6.1.0: tela de entrada, boas-vindas e carregamento no modelo do Controle de Custos
@@ -8290,6 +8448,12 @@ return { iniciarFirebase, observarLogin, sair, entrar, usuarioAtual, carregarPer
           Elementos que nao sao estaca aparecem como "Concluido" (nao "arrasado"); titulo longo e encurtado.
    6.42.1: Relatorio geral: estoque de pre-moldados so com o real (tipos com peca recebida ou montada:
           recebido, montado, em estoque), sem as colunas previsto / falta receber; sem movimento, a pagina avisa.
+   6.43.0: Telas de entrada no modelo do Controle de Custos: logo do consorcio; cartoes "Base de dados" (abre a
+          janela Base na nuvem / Arquivo JSON) e "Novo projeto"; base carregada deixa o cartao verde ("clique para
+          trocar") com o nome embaixo; versoes da nuvem em lista de cartoes (Carregar e renomear) com a confirmacao
+          "Carregar a versao ...? Isso vai substituir os dados atuais desta tela."; botao Entrar pede o login do
+          Portal KZ e abre "Como voce vai acessar?" (Visualizador, Apontamento, Controlador; o que o acesso do
+          Portal nao libera fica apagado). Sem login do Portal, os perfis seguem com os controladores da base.
 
    6.0.0: reconstrucao para uso em TABLET no campo, a partir dos projetos das pastas
           "01. CENTRAL DE CONCRETO" e "07. PROJETO EXECUTIVO".
@@ -19340,7 +19504,7 @@ const COR_BLOCO_PDF = { concluida: PDF_CORES.verde, execucao: '#facc15', 'nao-in
    v6.35.0: AVISO DE VERSAO NOVA — no site publicado, confere a versao do index.html (a cada 10 min e ao
    voltar para a aba); se houver uma mais nova, mostra a faixa com o botao Atualizar.
    ========================================================================== */
-const VERSAO_APP = '6.42.1';
+const VERSAO_APP = '6.43.0';
 function versaoMaior(a, b) {
   const pa = String(a).split('.').map(Number); const pb = String(b).split('.').map(Number);
   for (let i = 0; i < 3; i += 1) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0); }
@@ -22590,7 +22754,7 @@ function abrirAplicativo({ perfil, usuario, base, nomeArquivo }) {
         },
         { titulo: 'Sistema', itens: [{ id: 'painel-sessao', texto: perfil === 'visualizador' ? 'Sessão (Visualizador)' : `${NOME_PERFIL[perfil] || 'Controlador'} (salvar e ferramentas)`, icone: 'usuario' }, ...(['controlador', 'administrador'].includes(perfil) ? [{ id: 'avisos', texto: 'E-mails de aviso', icone: 'email' }] : []), { id: 'sincronizacao', texto: 'Sincronização', icone: 'sinc' }, { id: 'privacidade', texto: 'Privacidade e Termos', icone: 'escudo' }] },
       ],
-      rodape: apontador ? 'Modo apontador · Controle de Campo v6.42.1' : 'Controle de Execução em Campo v6.42.1',
+      rodape: apontador ? 'Modo apontador · Controle de Campo v6.43.0' : 'Controle de Execução em Campo v6.43.0',
     },
     paginas: {
       campo: { titulo: '', nomeCurto: 'Campo', caminho: [], render: paginaCampo },
