@@ -8210,7 +8210,7 @@ return { iniciarFirebase, observarLogin, sair, entrar, usuarioAtual, carregarPer
 /* ===== app.js ===== */
 /* =============================================================================
    Controle de Execução em Campo — Laje Estaqueada OTF3 (TECON Salvador) — app.js
-   Versao: 6.43.4
+   Versao: 6.43.5
    Construido sobre o CTC App Base 1.6.0 (CTC App Standard).
 
    6.1.0: tela de entrada, boas-vindas e carregamento no modelo do Controle de Custos
@@ -8489,6 +8489,11 @@ return { iniciarFirebase, observarLogin, sair, entrar, usuarioAtual, carregarPer
    6.43.4: Logo padrao do consorcio (CSD + Consorcio Santa Dulce, sem a linha dos parceiros) na entrada, no
           carregamento e nas boas-vindas, no mesmo tamanho do Controle de Custos (area de 72 px, logo ate 56 px de
           altura e 200 px de largura, 8 px ate o titulo).
+   6.43.5: Envio para a nuvem mais rapido: o registro feito com um quadro aberto ou durante outro envio sobe
+          assim que o quadro fecha ou o envio termina (antes esperava a busca de 1 minuto); a busca periodica
+          passa de 60 s para 30 s; a nuvem e baixada uma vez so por envio. Corrige o registro feito durante um
+          envio, que podia aparecer como "Enviado" sem ter subido ou ser trocado pelo que veio da nuvem.
+          Sem nada novo no aparelho, a busca so recebe (nao regrava o controle inteiro na nuvem).
 
    6.0.0: reconstrucao para uso em TABLET no campo, a partir dos projetos das pastas
           "01. CENTRAL DE CONCRETO" e "07. PROJETO EXECUTIVO".
@@ -19546,7 +19551,7 @@ const COR_BLOCO_PDF = { concluida: PDF_CORES.verde, execucao: '#facc15', 'nao-in
    v6.35.0: AVISO DE VERSAO NOVA — no site publicado, confere a versao do index.html (a cada 10 min e ao
    voltar para a aba); se houver uma mais nova, mostra a faixa com o botao Atualizar.
    ========================================================================== */
-const VERSAO_APP = '6.43.4';
+const VERSAO_APP = '6.43.5';
 function versaoMaior(a, b) {
   const pa = String(a).split('.').map(Number); const pb = String(b).split('.').map(Number);
   for (let i = 0; i < 3; i += 1) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0); }
@@ -22152,13 +22157,28 @@ const gravarChave = (k, v) => { try { localStorage.setItem(k, v); } catch (erro)
 const autorAtual = () => { const { usuario, perfil } = sessao.obter(); return usuario ? usuario.nome : NOME_PERFIL[perfil] || 'Campo'; };
 
 let temporizadorLocal = null;
+let numeroAlteracao = 0;   // v6.43.5: sobe a cada alteracao; o envio confere se algo mudou enquanto enviava
 function agendarSalvamentoLocal() {
+  numeroAlteracao += 1;
   estadoSync.pendenteNuvem = true;
   clearTimeout(temporizadorLocal);
   temporizadorLocal = setTimeout(salvarNoTablet, 600);
 }
 
-async function salvarNoTablet() {
+/* v6.43.5: envio que nao pode sair agora (quadro aberto ou outro envio em andamento) sai assim que
+   der, em vez de esperar a busca periodica. */
+let envioAgendado = null;
+function enviarAssimQuePuder(espera = 300) {
+  if (envioAgendado) return;
+  envioAgendado = setTimeout(function tentar() {
+    if (!aplicativo || !estadoSync.pendenteNuvem || !navigator.onLine) { envioAgendado = null; return; }
+    if (sincronizando || algumModalAberto()) { envioAgendado = setTimeout(tentar, 1000); return; }
+    envioAgendado = null;
+    sincronizar({ silencioso: true });
+  }, espera);
+}
+
+async function salvarNoTablet({ enviar = true } = {}) {
   const base = { ...obterBaseParaSalvar(), salvoEm: new Date().toISOString() };
   try {
     const id = lerChave(CHAVE_RASCUNHO);
@@ -22175,7 +22195,9 @@ async function salvarNoTablet() {
   } catch (erro) {
     estadoSync.erro = `Cópia no tablet falhou: ${erro.message}`;
   }
-  if (navigator.onLine && armazenamento.usandoFirebase && armazenamento.usandoFirebase() && !algumModalAberto()) sincronizar({ silencioso: true });
+  if (enviar && navigator.onLine && armazenamento.usandoFirebase && armazenamento.usandoFirebase()) {
+    if (sincronizando || algumModalAberto()) enviarAssimQuePuder(); else sincronizar({ silencioso: true });
+  }
 }
 
 /* =============================================================================
@@ -22330,7 +22352,15 @@ async function itensDasVersoesAntigas() {
   return { itens, quantas: versoes.length };
 }
 
+/** v6.43.5: duas listas de itens (chave -> JSON) iguais, em qualquer ordem. */
+function mesmosItens(a, b) {
+  if (a.size !== b.size) return false;
+  for (const [k, v] of a) if (b.get(k) !== v) return false;
+  return true;
+}
+
 let sincronizando = false;
+let nuvemJaExiste = false;   // v6.43.5: a versao unica da obra ja foi lida/gravada nesta sessao
 async function sincronizar({ silencioso = false } = {}) {
   if (!(armazenamento.usandoFirebase && armazenamento.usandoFirebase())) {
     if (silencioso) return false;
@@ -22343,9 +22373,10 @@ async function sincronizar({ silencioso = false } = {}) {
     if (!silencioso) toast.aviso('Sem sinal', 'Os registros ficam no tablet e serão enviados quando a conexão voltar.');
     return false;
   }
-  if (sincronizando) return false;
+  if (sincronizando) { enviarAssimQuePuder(); return false; }   // v6.43.5: sai logo depois do envio em andamento
   if (algumModalAberto()) {   // quadro aberto: os dados dele nao podem ser trocados agora; tenta de novo em seguida
     if (!silencioso) toast.aviso('Feche o quadro aberto', 'A sincronização roda assim que o quadro for fechado.');
+    enviarAssimQuePuder();   // v6.43.5: envia assim que o quadro fechar (antes esperava a busca de 1 minuto)
     return false;
   }
   if (sessao.obter().perfil === 'visualizador') {
@@ -22355,9 +22386,11 @@ async function sincronizar({ silencioso = false } = {}) {
   const car = silencioso ? null : mostrarCarregamento('salvar', 'Sincronização', { logo: identidade.logo || MARCA.logo, rodape: identidade.subtitulo || '' });
   try {
     const { db, fs, meta, conteudo } = await refsCompartilhado();
+    const alteracaoNoInicio = numeroAlteracao;   // v6.43.5
     const local = obterBaseParaSalvar();
     const itensLocal = itensDaBase(local);
-    const existe = (await fs.getDoc(conteudo)).exists();
+    // v6.43.5: depois do primeiro envio ja se sabe que a versao da obra existe; nao baixa a nuvem duas vezes
+    const existe = nuvemJaExiste || (await fs.getDoc(conteudo)).exists();
     const antigas = existe ? null : await itensDasVersoesAntigas();
     let resultado = null;
     await fs.runTransaction(db, async (tx) => {
@@ -22366,6 +22399,11 @@ async function sincronizar({ silencioso = false } = {}) {
       if (nuvem) resultado = mesclarItens(ancestral ? itensDaBase(ancestral) : null, itensLocal, itensDaBase(nuvem), ancestralConfiavel);
       else if (antigas && antigas.itens.size) resultado = mesclarItens(null, itensLocal, antigas.itens, false);   // une tudo; no mesmo item vale a versao salva mais nova
       else resultado = { itens: itensLocal, daNuvem: 0, conflitos: 0 };
+      // v6.43.5: se a juncao ficou igual a nuvem (nada novo neste aparelho), so recebe: nao regrava o controle inteiro
+      if (nuvem && mesmosItens(resultado.itens, itensDaBase(nuvem))) {
+        resultado.final = { ...montarBaseDosItens(resultado.itens, local), salvoEm: nuvem.salvoEm, compartilhadoEm: nuvem.compartilhadoEm || nuvem.salvoEm };
+        return;
+      }
       const salvoEm = new Date().toISOString();
       const final = { ...montarBaseDosItens(resultado.itens, local), salvoEm, compartilhadoEm: salvoEm };
       const texto = JSON.stringify(final);
@@ -22374,13 +22412,22 @@ async function sincronizar({ silencioso = false } = {}) {
       tx.set(meta, { nome: NOME_COMPARTILHADO, salvoEm, autor: autorAtual(), tamanho: texto.length });
       tx.set(conteudo, { conteudo: texto });
     });
-    const mudouAqui = JSON.stringify([...resultado.itens]) !== JSON.stringify([...itensLocal]);
-    if (mudouAqui) aplicarBaseDaNuvem(resultado.final, resultado.daNuvem);
-    await guardarAncestral(resultado.final);
+    nuvemJaExiste = true;
     estadoSync.ultimoNuvem = resultado.final.salvoEm;
-    estadoSync.pendenteNuvem = false;
     estadoSync.erro = null;
-    if (mudouAqui) salvarNoTablet();   // a copia do tablet passa a ter o que veio da nuvem
+    if (numeroAlteracao !== alteracaoNoInicio) {
+      /* v6.43.5: houve registro neste aparelho durante o envio. Nao troca os dados da tela pelos enviados
+         (perderia esse registro) e nao move a referencia da juncao: o proximo envio, logo em seguida,
+         junta de novo a nuvem com o aparelho e manda o registro novo. */
+      estadoSync.pendenteNuvem = true;
+      enviarAssimQuePuder();
+    } else {
+      const mudouAqui = JSON.stringify([...resultado.itens]) !== JSON.stringify([...itensLocal]);
+      if (mudouAqui) aplicarBaseDaNuvem(resultado.final, resultado.daNuvem);
+      await guardarAncestral(resultado.final);
+      estadoSync.pendenteNuvem = false;
+      if (mudouAqui) salvarNoTablet({ enviar: false });   // a copia do tablet passa a ter o que veio da nuvem (sem reenviar)
+    }
     if (car) await car.fim(true);
     if (!silencioso) toast.sucesso('Sincronizado', resultado.conflitos ? `Enviado. Em ${resultado.conflitos} item(ns) mexidos por duas pessoas, valeu a alteração deste aparelho.` : 'Os registros foram juntados com os da obra e enviados para a nuvem.');
     return true;
@@ -22455,9 +22502,10 @@ function pararPresenca() {
   Object.assign(presenca, { timer: null, redesenho: null, desligar: null, ref: null, saiu: null });
 }
 
-/** Ao abrir: define a referencia da juncao e busca o que os outros lancaram (e depois a cada minuto). */
+/** Ao abrir: define a referencia da juncao e busca o que os outros lancaram (e depois a cada 30 s; v6.43.5). */
 async function iniciarCompartilhado(baseInicialSessao, { recuperada = false } = {}) {
   clearInterval(temporizadorBusca);
+  nuvemJaExiste = false;   // v6.43.5: outra obra/controle pode ainda nao ter a versao unica
   if (!usuarioKZ) return;
   const vazia = !((baseInicialSessao.dados || {}).registros || []).length;
   if (recuperada) {
@@ -22471,7 +22519,7 @@ async function iniciarCompartilhado(baseInicialSessao, { recuperada = false } = 
   temporizadorBusca = setInterval(() => {
     if (!aplicativo) { clearInterval(temporizadorBusca); return; }
     if (navigator.onLine && !document.hidden) sincronizar({ silencioso: true });
-  }, 60000);
+  }, 30000);   // v6.43.5: era 60 s
 }
 
 window.addEventListener('online', () => { if (estadoSync.pendenteNuvem && aplicativo) sincronizar({ silencioso: true }); });
