@@ -2076,6 +2076,27 @@ img { max-width: 100%; display: block; }
 .ctc-vers__txt b { display: block; font-size: 14px; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ctc-vers__txt small { font-size: 11.5px; color: #64748b; }
 .ctc-vers__acoes { display: flex; gap: 6px; flex: none; }
+
+/* v6.43.1: tamanhos e cores iguais aos da entrada do Controle de Custos (Rev149) */
+.ctc-landing:has(.ctc-ld2) { background: linear-gradient(135deg, #0f172a, #1e293b); }
+.ctc-landing__card.ctc-entrada.ctc-ld2 { width: 400px; max-width: calc(100vw - 32px); padding: 28px 28px 22px; border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(15,23,42,.3); background: #fff; font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; }
+.ctc-ld2 .ctc-ld2-logo { display: flex; justify-content: center; margin: 0 auto 10px; height: auto; width: auto; background: none; box-shadow: none; padding: 0; }
+.ctc-ld2 .ctc-ld2-logo img { height: 62px; max-height: none; width: auto; clip-path: inset(0 0 23% 0); margin: 0 auto -14px; }
+.ctc-ld2 .ctc-ld2-titulo { font-size: 20px; font-weight: 700; color: #0f172a; line-height: 29px; margin: 0 0 2px; text-align: center; letter-spacing: 0; }
+.ctc-ld2 .ctc-ld2-cards { gap: 8px; }
+.ctc-ld2 .ctc-ld2-card { padding: 14px 16px; border-radius: 12px; border: 1px solid #cbd5e1; min-height: 75px; }
+.ctc-ld2 .ctc-ld2-card.is-ok { border: 2px solid #3b6d11; padding: 13px 15px; }
+.ctc-ld2 .ctc-ld2-ic { width: 46px; height: 46px; border-radius: 10px; }
+.ctc-ld2 .ctc-ld2-txt b { font-size: 14.5px; font-weight: 700; color: #0f172a; }
+.ctc-ld2 .ctc-ld2-txt small { font-size: 12px; color: #64748b; }
+.ctc-ld2 .ctc-ld2-seta { font-size: 13px; color: #94a3b8; }
+.ctc-ld2 .ctc-ld2-carregada { margin-top: 10px; font-size: 11.5px; color: #64748b; }
+.ctc-ld2 .ctc-ld2-carregada b { color: #334155; font-weight: 700; }
+.ctc-ld2 .ctc-ld-entrar { display: block; width: 100%; height: 42px; padding: 0 16px; margin-top: 14px; border-radius: 8px; background: #1e3a5f;
+  color: #fff; font-size: 13px; font-weight: 600; line-height: 42px; text-align: center; }
+.ctc-ld2 .ctc-ld-entrar:hover { background: #13263f; }
+.ctc-ld2 > .ctc-link--danger, .ctc-ld2 .ctc-entrada__portal, .ctc-ld2 .ctc-entrada__links, .ctc-ld2 .ctc-entrada__rodape, .ctc-ld2 .ctc-entrada__sub { display: none !important; }
 /* v6.37.0: entrada com cartoes lado a lado (Importar / Projeto novo), perfil segmentado e botao Entrar */
 .ctc-ld-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .ctc-ld-imp.ctc-ld-acao { margin: 0; flex-direction: column; justify-content: flex-start; gap: 8px; padding: 18px 10px 16px; border: 1.5px solid #e2e8f0; text-align: center; }
@@ -7020,7 +7041,7 @@ function criarTelaEntrada({
       : (armazenamento ? 'Abrir da nuvem ou de um arquivo JSON' : 'Abrir um arquivo JSON');
     elCarregada.hidden = !ok;
     elCarregada.replaceChildren(ok ? h('span', {}, '✅ ', h('b', {}, String(nomeArquivo || '').replace(/^Nuvem:\s*/, ''))) : '');
-    subNovo.textContent = acessoPortal || !onLoginPortal ? 'Criar uma obra em branco' : 'Criar uma obra em branco (senha do admin.)';
+    subNovo.textContent = 'Criar uma obra em branco';
   }
 
   const PERFIS_LD = [
@@ -8186,7 +8207,7 @@ return { iniciarFirebase, observarLogin, sair, entrar, usuarioAtual, carregarPer
 /* ===== app.js ===== */
 /* =============================================================================
    Controle de Execução em Campo — Laje Estaqueada OTF3 (TECON Salvador) — app.js
-   Versao: 6.43.0
+   Versao: 6.43.1
    Construido sobre o CTC App Base 1.6.0 (CTC App Standard).
 
    6.1.0: tela de entrada, boas-vindas e carregamento no modelo do Controle de Custos
@@ -8454,6 +8475,10 @@ return { iniciarFirebase, observarLogin, sair, entrar, usuarioAtual, carregarPer
           "Carregar a versao ...? Isso vai substituir os dados atuais desta tela."; botao Entrar pede o login do
           Portal KZ e abre "Como voce vai acessar?" (Visualizador, Apontamento, Controlador; o que o acesso do
           Portal nao libera fica apagado). Sem login do Portal, os perfis seguem com os controladores da base.
+   6.43.1: Tela de entrada com os mesmos tamanhos e cores do Controle de Custos (cartao 400 px, titulo 20 px,
+          botoes de 75 px, Entrar de 42 px, fundo e sombra iguais); so o logo do consorcio no lugar do selo.
+          Saem da tela o link "Remover base carregada", o quadro "Conectado" e os links Privacidade / Termos
+          (a Privacidade aparece ao entrar; o login do Portal aparece na janela "Como voce vai acessar?").
 
    6.0.0: reconstrucao para uso em TABLET no campo, a partir dos projetos das pastas
           "01. CENTRAL DE CONCRETO" e "07. PROJETO EXECUTIVO".
@@ -19504,7 +19529,7 @@ const COR_BLOCO_PDF = { concluida: PDF_CORES.verde, execucao: '#facc15', 'nao-in
    v6.35.0: AVISO DE VERSAO NOVA — no site publicado, confere a versao do index.html (a cada 10 min e ao
    voltar para a aba); se houver uma mais nova, mostra a faixa com o botao Atualizar.
    ========================================================================== */
-const VERSAO_APP = '6.43.0';
+const VERSAO_APP = '6.43.1';
 function versaoMaior(a, b) {
   const pa = String(a).split('.').map(Number); const pb = String(b).split('.').map(Number);
   for (let i = 0; i < 3; i += 1) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0); }
@@ -22754,7 +22779,7 @@ function abrirAplicativo({ perfil, usuario, base, nomeArquivo }) {
         },
         { titulo: 'Sistema', itens: [{ id: 'painel-sessao', texto: perfil === 'visualizador' ? 'Sessão (Visualizador)' : `${NOME_PERFIL[perfil] || 'Controlador'} (salvar e ferramentas)`, icone: 'usuario' }, ...(['controlador', 'administrador'].includes(perfil) ? [{ id: 'avisos', texto: 'E-mails de aviso', icone: 'email' }] : []), { id: 'sincronizacao', texto: 'Sincronização', icone: 'sinc' }, { id: 'privacidade', texto: 'Privacidade e Termos', icone: 'escudo' }] },
       ],
-      rodape: apontador ? 'Modo apontador · Controle de Campo v6.43.0' : 'Controle de Execução em Campo v6.43.0',
+      rodape: apontador ? 'Modo apontador · Controle de Campo v6.43.1' : 'Controle de Execução em Campo v6.43.1',
     },
     paginas: {
       campo: { titulo: '', nomeCurto: 'Campo', caminho: [], render: paginaCampo },
