@@ -6505,7 +6505,7 @@ function criarTelaEntrada({
     const logoAtual = identidade.logo || logo;
     elLogoEntrada.replaceChildren(conteudoLogo(logoDaEntrada() || logoAtual));
     elLogoEntrada.classList.toggle('ctc-hidden', !logoAtual);
-    elTituloEntrada.textContent = identidade.titulo || titulo;
+    elTituloEntrada.textContent = (typeof normalizarTituloObra === 'function' ? normalizarTituloObra(identidade.titulo) : identidade.titulo) || titulo;
   }
 
   function atualizarStatus() {
@@ -6644,7 +6644,7 @@ function criarTelaEntrada({
       nome: usuario ? usuario.nome : '',
       perfil: NOMES_PERFIL[perfil] || perfil,
       visualizador: perfil === 'visualizador',
-      aplicativo: ident.titulo || titulo,
+      aplicativo: (typeof normalizarTituloObra === 'function' ? normalizarTituloObra(ident.titulo) : ident.titulo) || titulo,   // v6.43.2
       local: ident.subtitulo || subtitulo,
       logo: logoDaEntrada(),
     });
@@ -8207,7 +8207,7 @@ return { iniciarFirebase, observarLogin, sair, entrar, usuarioAtual, carregarPer
 /* ===== app.js ===== */
 /* =============================================================================
    Controle de Execução em Campo — Laje Estaqueada OTF3 (TECON Salvador) — app.js
-   Versao: 6.43.1
+   Versao: 6.43.2
    Construido sobre o CTC App Base 1.6.0 (CTC App Standard).
 
    6.1.0: tela de entrada, boas-vindas e carregamento no modelo do Controle de Custos
@@ -8479,6 +8479,8 @@ return { iniciarFirebase, observarLogin, sair, entrar, usuarioAtual, carregarPer
           botoes de 75 px, Entrar de 42 px, fundo e sombra iguais); so o logo do consorcio no lugar do selo.
           Saem da tela o link "Remover base carregada", o quadro "Conectado" e os links Privacidade / Termos
           (a Privacidade aparece ao entrar; o login do Portal aparece na janela "Como voce vai acessar?").
+   6.43.2: Nome do controle passa a ser "Controle de Execucao" (entrada, cabecalho, boas-vindas e relatorios);
+          bases salvas com o nome antigo "Controle de Execucao — Laje Estaqueada" mostram o nome novo.
 
    6.0.0: reconstrucao para uso em TABLET no campo, a partir dos projetos das pastas
           "01. CENTRAL DE CONCRETO" e "07. PROJETO EXECUTIVO".
@@ -8676,7 +8678,11 @@ const armazenamento = {
 /** Copia automatica no proprio tablet (funciona sem internet). */
 const armazenamentoLocal = criarArmazenamentoNavegador({ banco: 'controle-campo-otf3-rascunho', descricao: 'cópia automática deste tablet' });
 
-const IDENTIDADE_PADRAO = { logo: null, titulo: 'Controle de Execução — Laje Estaqueada', subtitulo: 'TECON Salvador · OTF3' };
+const IDENTIDADE_PADRAO = { logo: null, titulo: 'Controle de Execução', subtitulo: 'TECON Salvador · OTF3' };   // v6.43.2: nome curto
+/** v6.43.2: nomes antigos gravados nas bases viram o nome atual. */
+function normalizarTituloObra(titulo) {
+  return ['Controle de Execução — Laje Estaqueada', 'Controle de Estacas Raiz'].includes(titulo) ? IDENTIDADE_PADRAO.titulo : titulo;
+}
 let identidade = { ...IDENTIDADE_PADRAO };
 const MARCA = { logo: 'CTC', titulo: 'Controle de Execução em Campo' };
 
@@ -19529,7 +19535,7 @@ const COR_BLOCO_PDF = { concluida: PDF_CORES.verde, execucao: '#facc15', 'nao-in
    v6.35.0: AVISO DE VERSAO NOVA — no site publicado, confere a versao do index.html (a cada 10 min e ao
    voltar para a aba); se houver uma mais nova, mostra a faixa com o botao Atualizar.
    ========================================================================== */
-const VERSAO_APP = '6.43.1';
+const VERSAO_APP = '6.43.2';
 function versaoMaior(a, b) {
   const pa = String(a).split('.').map(Number); const pb = String(b).split('.').map(Number);
   for (let i = 0; i < 3; i += 1) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0); }
@@ -22267,6 +22273,7 @@ async function lerAncestralGuardado() {
 /** Aplica no aparelho a base que veio da nuvem (sem mexer em quem esta com um quadro aberto). */
 function aplicarBaseDaNuvem(base, quantos) {
   identidade = { ...IDENTIDADE_PADRAO, ...(base.identidade || {}) };
+  identidade.titulo = normalizarTituloObra(identidade.titulo);   // v6.43.2
   carregarDados(base);
   if (aplicativo) {
     aplicativo.navegar(aplicativo.paginaAtual());
@@ -22674,7 +22681,7 @@ window.addEventListener('resize', debounce(() => {
 function abrirAplicativo({ perfil, usuario, base, nomeArquivo }) {
   if (aplicativo) return;   // ja aberto: evita duas copias empilhadas na tela
   identidade = { ...IDENTIDADE_PADRAO, ...(base.identidade || {}) };
-  if (identidade.titulo === 'Controle de Estacas Raiz') identidade.titulo = IDENTIDADE_PADRAO.titulo;
+  identidade.titulo = normalizarTituloObra(identidade.titulo);   // v6.43.2 (inclui o antigo 'Controle de Estacas Raiz')
   sessao.iniciar({ perfil, usuario, base, nomeArquivo });
   // v6.28.0: ao abrir, a primeira tela e sempre Campo > Obra inteira (mesmo que o endereco guarde outra pagina)
   estadoCampo.seg = 'GERAL'; estadoCampo.selecionadoId = null; estadoCampo.geralAberta = false;
@@ -22779,7 +22786,7 @@ function abrirAplicativo({ perfil, usuario, base, nomeArquivo }) {
         },
         { titulo: 'Sistema', itens: [{ id: 'painel-sessao', texto: perfil === 'visualizador' ? 'Sessão (Visualizador)' : `${NOME_PERFIL[perfil] || 'Controlador'} (salvar e ferramentas)`, icone: 'usuario' }, ...(['controlador', 'administrador'].includes(perfil) ? [{ id: 'avisos', texto: 'E-mails de aviso', icone: 'email' }] : []), { id: 'sincronizacao', texto: 'Sincronização', icone: 'sinc' }, { id: 'privacidade', texto: 'Privacidade e Termos', icone: 'escudo' }] },
       ],
-      rodape: apontador ? 'Modo apontador · Controle de Campo v6.43.1' : 'Controle de Execução em Campo v6.43.1',
+      rodape: apontador ? 'Modo apontador · Controle de Campo v6.43.2' : 'Controle de Execução em Campo v6.43.2',
     },
     paginas: {
       campo: { titulo: '', nomeCurto: 'Campo', caminho: [], render: paginaCampo },
@@ -22810,7 +22817,7 @@ function abrirAplicativo({ perfil, usuario, base, nomeArquivo }) {
 
 const telaEntrada = criarTelaEntrada({
   logo: MARCA.logo,
-  titulo: MARCA.titulo,
+  titulo: IDENTIDADE_PADRAO.titulo,   // v6.43.2
   subtitulo: 'Laje estaqueada OTF3 · TECON Salvador',
   formato: FORMATO_BASE,
   prefixoArquivo: 'controle-campo-otf3',
