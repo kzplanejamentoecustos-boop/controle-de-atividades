@@ -8207,7 +8207,7 @@ return { iniciarFirebase, observarLogin, sair, entrar, usuarioAtual, carregarPer
 /* ===== app.js ===== */
 /* =============================================================================
    Controle de Execução em Campo — Laje Estaqueada OTF3 (TECON Salvador) — app.js
-   Versao: 6.43.2
+   Versao: 6.43.3
    Construido sobre o CTC App Base 1.6.0 (CTC App Standard).
 
    6.1.0: tela de entrada, boas-vindas e carregamento no modelo do Controle de Custos
@@ -8481,6 +8481,8 @@ return { iniciarFirebase, observarLogin, sair, entrar, usuarioAtual, carregarPer
           (a Privacidade aparece ao entrar; o login do Portal aparece na janela "Como voce vai acessar?").
    6.43.2: Nome do controle passa a ser "Controle de Execucao" (entrada, cabecalho, boas-vindas e relatorios);
           bases salvas com o nome antigo "Controle de Execucao — Laje Estaqueada" mostram o nome novo.
+   6.43.3: O " — Laje Estaqueada" sai do titulo com qualquer traco ou espaco (a base da nuvem podia vir com
+          outro caractere de traco e o nome antigo continuava na tela de entrada).
 
    6.0.0: reconstrucao para uso em TABLET no campo, a partir dos projetos das pastas
           "01. CENTRAL DE CONCRETO" e "07. PROJETO EXECUTIVO".
@@ -8681,7 +8683,10 @@ const armazenamentoLocal = criarArmazenamentoNavegador({ banco: 'controle-campo-
 const IDENTIDADE_PADRAO = { logo: null, titulo: 'Controle de Execução', subtitulo: 'TECON Salvador · OTF3' };   // v6.43.2: nome curto
 /** v6.43.2: nomes antigos gravados nas bases viram o nome atual. */
 function normalizarTituloObra(titulo) {
-  return ['Controle de Execução — Laje Estaqueada', 'Controle de Estacas Raiz'].includes(titulo) ? IDENTIDADE_PADRAO.titulo : titulo;
+  if (!titulo) return titulo;
+  const s = String(titulo).replace(/[\s\u00a0]+/g, ' ').trim();
+  if (/^controle de estacas raiz$/i.test(s)) return IDENTIDADE_PADRAO.titulo;
+  return s.replace(/\s*[-\u2010-\u2015\u2212]\s*laje\s+estaqueada\s*$/i, '').trim() || IDENTIDADE_PADRAO.titulo;   // v6.43.3
 }
 let identidade = { ...IDENTIDADE_PADRAO };
 const MARCA = { logo: 'CTC', titulo: 'Controle de Execução em Campo' };
@@ -19535,7 +19540,7 @@ const COR_BLOCO_PDF = { concluida: PDF_CORES.verde, execucao: '#facc15', 'nao-in
    v6.35.0: AVISO DE VERSAO NOVA — no site publicado, confere a versao do index.html (a cada 10 min e ao
    voltar para a aba); se houver uma mais nova, mostra a faixa com o botao Atualizar.
    ========================================================================== */
-const VERSAO_APP = '6.43.2';
+const VERSAO_APP = '6.43.3';
 function versaoMaior(a, b) {
   const pa = String(a).split('.').map(Number); const pb = String(b).split('.').map(Number);
   for (let i = 0; i < 3; i += 1) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0); }
@@ -22786,7 +22791,7 @@ function abrirAplicativo({ perfil, usuario, base, nomeArquivo }) {
         },
         { titulo: 'Sistema', itens: [{ id: 'painel-sessao', texto: perfil === 'visualizador' ? 'Sessão (Visualizador)' : `${NOME_PERFIL[perfil] || 'Controlador'} (salvar e ferramentas)`, icone: 'usuario' }, ...(['controlador', 'administrador'].includes(perfil) ? [{ id: 'avisos', texto: 'E-mails de aviso', icone: 'email' }] : []), { id: 'sincronizacao', texto: 'Sincronização', icone: 'sinc' }, { id: 'privacidade', texto: 'Privacidade e Termos', icone: 'escudo' }] },
       ],
-      rodape: apontador ? 'Modo apontador · Controle de Campo v6.43.2' : 'Controle de Execução em Campo v6.43.2',
+      rodape: apontador ? 'Modo apontador · Controle de Campo v6.43.3' : 'Controle de Execução em Campo v6.43.3',
     },
     paginas: {
       campo: { titulo: '', nomeCurto: 'Campo', caminho: [], render: paginaCampo },
