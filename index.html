@@ -8647,6 +8647,18 @@ async function acessoNoControle(obra) {
   return { ...acesso, controle: id };
 }
 
+/**
+ * v6.44.0: nuvem do controle definida no Portal KZ (Controles da obra > Editar > "Nuvem do controle").
+ * Lida a cada login: trocou no Portal, o controle passa a usar a nova na proxima abertura.
+ * Em branco ou o Firebase do Portal: pasta da obra no Portal (permissoes do Portal).
+ * Outro Firebase: mesma pasta (obras/{obra}/{controle}) nesse projeto; as regras dele precisam liberar o acesso.
+ */
+function nuvemDoPortal({ obra, controle, dadosObra }) {
+  const nuvem = (((dadosObra || {}).controles || {})[controle] || {}).nuvem;
+  if (!nuvem || !nuvem.projectId || nuvem.projectId === FIREBASE_KZ.projectId) return KZ.criarArmazenamentoObra({ obra, controle });
+  return { ...criarArmazenamentoFirebase({ config: nuvem, colecao: `obras/${obra}/${controle}` }), nuvemExterna: nuvem.projectId };
+}
+
 let garantindoNuvem = null;
 /** Garante o login KZ, a obra e o papel neste controle (pede o login se preciso). */
 function garantirNuvemKZ({ pedirLogin = true } = {}) {
@@ -8666,7 +8678,7 @@ function garantirNuvemKZ({ pedirLogin = true } = {}) {
       if (!acesso.obra) throw new Error(`A obra "${obraNuvem}" não existe. Confira o link recebido.`);
       if (!acesso.papel) throw new Error(`Seu usuário não tem acesso ao ${NOME_CONTROLE_KZ} na ${acesso.obra.sigla || obraNuvem}. Fale com o gestor da obra.`);
       controleKZ = acesso.controle;
-      armazenamentoKZ = KZ.criarArmazenamentoObra({ obra: obraNuvem, controle: controleKZ });
+      armazenamentoKZ = nuvemDoPortal({ obra: obraNuvem, controle: controleKZ, dadosObra: acesso.obra });
       usuarioKZ = { email: user.email, nome: acesso.nome, papel: acesso.papel, sigla: acesso.obra.sigla || obraNuvem };
       try { localStorage.setItem('kz-portal-obra', obraNuvem); } catch (erro) { /* sem armazenamento */ }
       telaEntrada.definirAcessoPortal({ ...usuarioKZ });
@@ -8678,7 +8690,7 @@ function garantirNuvemKZ({ pedirLogin = true } = {}) {
 
 /** Nuvem KZ da obra, com a mesma interface do armazenamento anterior (pede o login ao usar). */
 const armazenamento = {
-  get descricao() { return usuarioKZ ? `Nuvem KZ — obra ${usuarioKZ.sigla} (${usuarioKZ.email})` : 'Nuvem KZ (pede o login do Portal ao usar)'; },
+  get descricao() { return usuarioKZ ? `Nuvem ${(armazenamentoKZ && armazenamentoKZ.nuvemExterna) || 'KZ'} — obra ${usuarioKZ.sigla} (${usuarioKZ.email})` : 'Nuvem KZ (pede o login do Portal ao usar)'; },
   usandoFirebase: () => Boolean(usuarioKZ),
   obterConfig: () => null,
   listar: async () => { await garantirNuvemKZ(); return armazenamentoKZ.listar(); },
@@ -19551,7 +19563,7 @@ const COR_BLOCO_PDF = { concluida: PDF_CORES.verde, execucao: '#facc15', 'nao-in
    v6.35.0: AVISO DE VERSAO NOVA — no site publicado, confere a versao do index.html (a cada 10 min e ao
    voltar para a aba); se houver uma mais nova, mostra a faixa com o botao Atualizar.
    ========================================================================== */
-const VERSAO_APP = '6.43.5';
+const VERSAO_APP = '6.44.0';
 function versaoMaior(a, b) {
   const pa = String(a).split('.').map(Number); const pb = String(b).split('.').map(Number);
   for (let i = 0; i < 3; i += 1) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0); }
